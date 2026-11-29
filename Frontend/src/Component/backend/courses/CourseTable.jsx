@@ -136,7 +136,7 @@ const CourseTable = ({
       selector: (row) => (row.price ? `₹ ${row.price}` : "Free"),
       cell : row => (
         <div className="course-price text-success fw-semibold">
-          {row.price ? `₹ ${row.price}` : "Free"}
+          {Number(row.price) === 0 ? 'Free' : `₹ ${row.price}`}
         </div>
       ),
       sortable: true,

@@ -6,7 +6,10 @@ import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import {
   faAngleRight,
   faCheck,
+  faCircleCheck,
+  faFilePen,
   faPlus,
+  faSackDollar,
   faTrash,
 } from "@fortawesome/free-solid-svg-icons";
 import DataTable from "react-data-table-component";
@@ -42,6 +45,7 @@ const SidebarLessonManagement = () => {
   const [loading, setLoading] = useState(false);
 
   const [selectedLessons, setSelectedLessons] = useState([]);
+  const [clearSelectedRows, setClearSelectedRows] = useState(false);
 
   const [confirmation, setConfirmation] = useState({
     open: false,
@@ -52,12 +56,6 @@ const SidebarLessonManagement = () => {
 
   const [confirmationLoading, setConfirmationLoading] =
     useState(false);
-
-  /*
-  |--------------------------------------------------------------------------
-  | Fetch teacher courses
-  |--------------------------------------------------------------------------
-  */
 
   /*
   |--------------------------------------------------------------------------
@@ -383,6 +381,78 @@ const SidebarLessonManagement = () => {
     }
   };
 
+
+  // Open Bulk Status Update Confirmation
+  const bulkUpdateLessonStatus = (status) => {
+      if (selectedLessons.length === 0) {
+          toast.error("Select lessons first");
+          return;
+      }
+
+      setConfirmation({
+          open: true,
+          type: "bulk-status",
+          lesson: null,
+          count: selectedLessons.length,
+          status,
+      });
+  };
+
+  // Bulk Status Update Handler
+  const handleBulkStatusUpdate = async () => {
+      const newStatus = confirmation.status;
+
+      if (!newStatus || selectedLessons.length === 0) return;
+
+      try {
+          setConfirmationLoading(true);
+
+          const res = await fetch(
+              `${apiUrl}courses/${selectedCourse}/lessons/bulk-status`,
+              {
+                  method: "PATCH",
+                  headers: {
+                      Authorization: `Bearer ${token()}`,
+                      Accept: "application/json",
+                      "Content-Type": "application/json",
+                  },
+                  body: JSON.stringify({
+                      lesson_ids: selectedLessons,
+                      status: newStatus,
+                  }),
+              }
+          );
+
+          const result = await res.json();
+
+          if (!res.ok || !result.status) {
+              toast.error(result.message || "Failed to update lesson status");
+              return;
+          }
+
+          toast.success(result.message);
+
+          setSelectedLessons([]);
+          setClearSelectedRows((prev) => !prev);
+
+          setConfirmation({
+              open: false,
+              type: null,
+              lesson: null,
+              count: 0,
+              status: null,
+          });
+
+          await fetchCourse(selectedCourse);
+
+      } catch (error) {
+          console.error("Bulk status update error:", error);
+          toast.error("Failed to update lesson statuses");
+      } finally {
+          setConfirmationLoading(false);
+      }
+  };
+
   /*
   |--------------------------------------------------------------------------
   | Table columns
@@ -432,6 +502,18 @@ const SidebarLessonManagement = () => {
         );
       },
 
+      sortable: true,
+      wrap: true,
+    },
+
+    {
+      name: "Preview",
+      cell: (row) =>
+        row.is_free_preview ? (
+          <><span className="fw-semibold text-success"><FontAwesomeIcon icon={faCircleCheck} className="mx-1"/>Free</span> </>
+        ) : (
+          <><span className="fw-semibold"><FontAwesomeIcon icon={faSackDollar} className="mx-1"/>Paid</span></>
+        ),
       sortable: true,
       wrap: true,
     },
@@ -688,11 +770,6 @@ const SidebarLessonManagement = () => {
 
           <div className="d-flex justify-content-between align-items-center mb-3">
 
-            <h6>
-              {selectedLessons.length > 0 &&
-                `Selected: ${selectedLessons.length}`}
-            </h6>
-
             <div className="d-flex gap-2">
 
               <Link
@@ -716,6 +793,24 @@ const SidebarLessonManagement = () => {
               </Link>
 
               <button
+                  type="button"
+                  onClick={() => bulkUpdateLessonStatus("published")}
+                  className="btn green-btn"
+                  disabled={selectedLessons.length === 0 || confirmationLoading}
+              >
+                  <FontAwesomeIcon icon={faCheck} /> Publish Selected
+              </button>
+
+              <button
+                  type="button"
+                  onClick={() => bulkUpdateLessonStatus("draft")}
+                  className="btn yellow-btn"
+                  disabled={selectedLessons.length === 0 || confirmationLoading}
+              >
+                  <FontAwesomeIcon icon={faFilePen} /> Mark Draft
+              </button>
+
+              <button
                 onClick={
                   bulkDeleteLessons
                 }
@@ -735,6 +830,11 @@ const SidebarLessonManagement = () => {
 
           </div>
 
+            <h6>
+              {selectedLessons.length > 0 &&
+                `Selected: ${selectedLessons.length}`}
+            </h6>
+
 
           {/* Table */}
 
@@ -751,6 +851,8 @@ const SidebarLessonManagement = () => {
               selectableRows
 
               selectableRowsHighlight
+              selectableRowsVisibleOnly
+              clearSelectedRows={clearSelectedRows}
 
               onSelectedRowsChange={(
                 state
@@ -824,20 +926,33 @@ const SidebarLessonManagement = () => {
 
       <ConfirmationDialogBoxUi
 
-        open={
-          confirmation.open
-        }
+        open={confirmation.open}
 
         title={
-          confirmation.type ===
-          "delete-lesson"
-            ? "Delete Lesson"
-            : "Delete Lessons"
+            confirmation.type === "delete-lesson"
+                ? "Delete Lesson"
+                : confirmation.type === "bulk-delete-lessons"
+                ? "Delete Lessons"
+                : confirmation.type === "bulk-status"
+                ? confirmation.status === "published"
+                    ? "Publish Selected Lessons"
+                    : "Mark Selected Lessons as Draft"
+                : "Confirmation"
         }
 
-        confirmText="Delete"
+        confirmText={
+            confirmation.type === "bulk-status"
+                ? "Confirm"
+                : "Delete"
+        }
 
-        confirmVariant="danger"
+        confirmVariant={
+            confirmation.type === "bulk-status"
+                ? confirmation.status === "published"
+                    ? "success"
+                    : "warning"
+                : "danger"
+        }
 
         loading={
           confirmationLoading
@@ -863,18 +978,18 @@ const SidebarLessonManagement = () => {
         onConfirm={() => {
 
           if (
-            confirmation.type ===
-            "delete-lesson"
-          ) {
+            confirmation.type === "delete-lesson") {
 
             handleDeleteLesson();
 
           } else if (
-            confirmation.type ===
-            "bulk-delete-lessons"
-          ) {
+            confirmation.type === "bulk-delete-lessons") {
 
             handleBulkDeleteLessons();
+
+          } else if (confirmation.type === "bulk-status") {
+
+            handleBulkStatusUpdate();
 
           }
 
@@ -882,7 +997,7 @@ const SidebarLessonManagement = () => {
 
       >
 
-        {/* Single */}
+        {/* Single lesson delete*/}
 
         {confirmation.type ===
           "delete-lesson" && (
@@ -918,7 +1033,7 @@ const SidebarLessonManagement = () => {
         )}
 
 
-        {/* Bulk */}
+        {/* Bulk lesson Delete */}
 
         {confirmation.type ===
           "bulk-delete-lessons" && (
@@ -949,6 +1064,38 @@ const SidebarLessonManagement = () => {
             </p>
 
           </>
+        )}
+
+        {/* Bulk Status Update */}
+        {confirmation.type === "bulk-status" && (
+            <>
+                Are you sure you want to{" "}
+
+                <strong>
+                    {confirmation.status === "published"
+                        ? "publish"
+                        : "mark as draft"}
+                </strong>{" "}
+
+                <strong>{confirmation.count}</strong>{" "}
+
+                selected lessons?
+
+                <br />
+                <br />
+
+                {confirmation.status === "published" ? (
+                    <p className="text-success" style={{ fontSize: "12px" }}>
+                        These lessons will become available to enrolled students
+                        according to the course access rules.
+                    </p>
+                ) : (
+                    <p className="text-warning" style={{ fontSize: "12px" }}>
+                        These lessons will no longer be available as published
+                        lessons. Existing student access may be affected.
+                    </p>
+                )}
+            </>
         )}
 
       </ConfirmationDialogBoxUi>

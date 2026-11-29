@@ -5,7 +5,7 @@ import { toast } from "react-toastify";
 import { useTranslation } from "react-i18next";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { DASHBOARD_ROUTES } from "../../../constants/nevigation/routes";
-import { faA, faAngleRight, faArrowLeft, faCircleCheck, faCirclePlus, faClose, faFileAlt, faFileCirclePlus, faPhotoFilm, faPlus, faUpload, faVideo } from "@fortawesome/free-solid-svg-icons";
+import { faA, faAngleRight, faArrowLeft, faBook, faCircleCheck, faCirclePlus, faClose, faFileAlt, faFileCirclePlus, faPhotoFilm, faPlus, faUpload, faVideo } from "@fortawesome/free-solid-svg-icons";
 import { Link, useNavigate } from "react-router-dom";
 import ConfirmationDialogBoxUi from "../../Common/CommonUI/ConfirmationDialogBoxUi";
 
@@ -20,13 +20,26 @@ const CreateLesson = () => {
   const [leaveOpen, setLeaveOpen] = useState(false);
   const [cancelOpen, setCancelOpen] = useState(false);
   const [pendingNavigation, setPendingNavigation] = useState(null);
+
+  const [modules, setModules] = useState([]);
+  const [modulesLoading, setModulesLoading] = useState(false);
+  const [showModuleModal, setShowModuleModal] = useState(false);
+
+  const [newModuleTitleEn, setNewModuleTitleEn] = useState("");
+  const [newModuleTitleHi, setNewModuleTitleHi] = useState("");
+  const [creatingModule, setCreatingModule] = useState(false);
+  const [activeModuleLessonIndex, setActiveModuleLessonIndex] = useState(null);
+
   const createEmptyLesson = () => ({
     title: "",
     description: "",
     titleHi: "",
     descriptionHi: "",
+    moduleId:"",
     videoFile: null,
     materials: [],
+
+    isFreePreview: false,
 
     uploadProgress: 0,
     uploadStage: "idle",
@@ -59,25 +72,6 @@ const CreateLesson = () => {
     window.addEventListener("beforeunload", handleBeforeUnload);
     return () => window.removeEventListener("beforeunload", handleBeforeUnload);
   }, []);
-
-  // Fetch courses for logged-in user (Working)
-  // useEffect(() => {
-  //   const fetchCourses = async () => {
-  //     try {
-  //       const res = await fetch(apiUrl + "my-courses", {
-  //         headers: {
-  //           Accept: "application/json",
-  //           Authorization: `Bearer ${token()}`,
-  //         },
-  //       });
-  //       const data = await res.json();
-  //       if (data.status && data.courses) setCourses(data.courses);
-  //     } catch (err) {
-  //       console.error("Error fetching courses", err);
-  //     }
-  //   };
-  //   if (user) fetchCourses();
-  // }, [user]);
 
   useEffect(() => {
   const fetchCourses = async () => {
@@ -113,6 +107,111 @@ const CreateLesson = () => {
 }, [user]);
 
 
+// Fetch Modules froom course
+const fetchModules = async (courseId) => {
+  if (!courseId) {
+    setModules([]);
+    return;
+  }
+
+  try {
+    setModulesLoading(true);
+
+    const res = await fetch(
+      `${apiUrl}course/${courseId}/modules`,
+      {
+        headers: {
+          Accept: "application/json",
+          Authorization: `Bearer ${token()}`,
+        },
+      }
+    );
+
+    const data = await res.json();
+
+    if (res.ok && data.status) {
+      setModules(data.modules || []);
+    } else {
+      toast.error(data.message || "Failed to fetch modules");
+      setModules([]);
+    }
+  } catch (error) {
+    console.error("Fetch modules error:", error);
+    toast.error("Unable to load course modules");
+  } finally {
+    setModulesLoading(false);
+  }
+};
+
+// update modules as course changes
+useEffect(() => {
+  setModules([]);
+  setLessons([createEmptyLesson()]);
+
+  if (selectedCourse) {
+    fetchModules(selectedCourse);
+  }
+}, [selectedCourse]);
+
+// Create Module api
+const createModuleFromUpload = async (e) => {
+  e.preventDefault();
+
+  if (!newModuleTitleEn.trim()) {
+    toast.error("Module title is required");
+    return;
+  }
+
+  try {
+    setCreatingModule(true);
+
+    const res = await fetch(apiUrl + "module", {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${token()}`,
+        "Content-Type": "application/json",
+        Accept: "application/json",
+      },
+      body: JSON.stringify({
+        course_id: selectedCourse,
+        title_en: newModuleTitleEn.trim(),
+        title_hi: newModuleTitleHi.trim(),
+      }),
+    });
+
+    const result = await res.json();
+
+    if (!res.ok || !result.status) {
+      toast.error(result.message || "Failed to create module");
+      return;
+    }
+
+    const createdModule = result.module;
+
+    setModules((prev) => [...prev, createdModule]);
+
+    // Automatically select the newly created module
+    setLessons((prev) =>
+      prev.map((lesson, index) =>
+        index === activeModuleLessonIndex
+          ? { ...lesson, moduleId: String(createdModule.id) }
+          : lesson
+      )
+    );
+
+    setNewModuleTitleEn("");
+    setNewModuleTitleHi("");
+    setShowModuleModal(false);
+
+    toast.success("Module created and selected successfully");
+
+  } catch (error) {
+    console.error("Create module error:", error);
+    toast.error("Failed to create module");
+  } finally {
+    setCreatingModule(false);
+  }
+};
 
 // 🔹 Utility: handle lesson field change
 const handleLessonChange = (index, field, value) => {
@@ -670,8 +769,10 @@ const uploadToBunny = async (lesson, index) => {
               status:
                 "draft",
 
-              is_free_preview:
-                false,
+              is_free_preview: lesson.isFreePreview,
+
+              module_id: lesson.moduleId || null,
+
             }),
           }
         );
@@ -1736,6 +1837,93 @@ return (
                     />
                   </div>
 
+                  {/* ---------------- MODULE SELECTION ---------------- */}
+
+                  <div className="mb-4">
+
+                    <label className="form-label">
+                      <FontAwesomeIcon icon={faBook} className="me-2" />
+                      Assign to Module
+                    </label>
+
+                    <div className="d-flex gap-2">
+
+                      <select
+                        className="form-control"
+                        value={lesson.moduleId}
+                        disabled={
+                          lesson.isUploading ||
+                          lesson.isUploaded ||
+                          modulesLoading
+                        }
+                        onChange={(e) =>
+                          handleLessonChange(index, "moduleId", e.target.value)
+                        }
+                      >
+                        <option value="">
+                          General (Default)
+                        </option>
+
+                        {modules
+                          .filter((module) => module.title?.en?.toLowerCase() !== "general")
+                          .map((module) => (
+                            <option key={module.id} value={String(module.id)}>
+                              {module.title?.[i18n.language] || module.title?.en}
+                            </option>
+                          ))}
+                      </select>
+
+                      <button
+                        type="button"
+                        className="btn green-btn text-nowrap"
+                        disabled={lesson.isUploading || lesson.isUploaded}
+                        onClick={() => {
+                          setActiveModuleLessonIndex(index);
+                          setShowModuleModal(true);
+                        }}
+                      >
+                        <FontAwesomeIcon icon={faPlus} /> Add Module
+                      </button>
+
+                    </div>
+
+                    <small className="text-muted d-block mt-2">
+                      Select an existing module or leave it as General.
+                    </small>
+
+                  </div>
+
+                  {/* ---------------- FREE PREVIEW ---------------- */}
+                  <div className="mb-4">
+                    <div className="form-check">
+                      <input
+                        className="form-check-input"
+                        type="checkbox"
+                        id={`lesson-free-preview-${index}`}
+                        checked={lesson.isFreePreview}
+                        disabled={lesson.isUploading || lesson.isUploaded}
+                        onChange={(e) =>
+                          handleLessonChange(
+                            index,
+                            "isFreePreview",
+                            e.target.checked
+                          )
+                        }
+                      />
+
+                      <label
+                        className="form-label"
+                        htmlFor={`lesson-free-preview-${index}`}
+                      >
+                        Allow Free Preview
+                      </label>
+                    </div>
+
+                    <small className="fw-semibold d-block ms-4 text-success">
+                      Students can watch this lesson without purchasing the course.
+                      Study materials will remain locked until enrollment.
+                    </small>
+                  </div>
 
                   {/* ---------------- VIDEO ---------------- */}
                   <div className="mb-4">
@@ -1935,7 +2123,7 @@ return (
                     </div>
                   )}
 
-  <hr />
+                  <hr />
 
                   {/* ---------------- MATERIALS ---------------- */}
                   <div className="mb-4">
@@ -2067,7 +2255,8 @@ return (
 
 
                   </div>
-  <hr />
+                  
+                  <hr />
 
                   {/* ---------------- UPLOAD BUTTON ---------------- */}
                   <div className="d-flex justify-content-end">
@@ -2147,6 +2336,91 @@ return (
         )}
 
       </div>
+
+      {/* Module model popup */}
+
+      {showModuleModal && (
+        <div
+          className="modal d-block"
+          style={{ background: "rgba(5, 15, 45, .55)" }}
+        >
+          <div className="modal-dialog modal-dialog-centered">
+            <div className="modal-content">
+
+              <form onSubmit={createModuleFromUpload}>
+
+                <div className="modal-header">
+                  <h5 className="modal-title">Create Course Module</h5>
+
+                  <button
+                    type="button"
+                    className="btn-close"
+                    onClick={() => setShowModuleModal(false)}
+                    disabled={creatingModule}
+                  />
+                </div>
+
+                <div className="modal-body">
+
+                  <div className="mb-3">
+                    <label className="form-label">
+                      Module Title (English)
+                    </label>
+
+                    <input
+                      type="text"
+                      className="form-control"
+                      value={newModuleTitleEn}
+                      onChange={(e) => setNewModuleTitleEn(e.target.value)}
+                      disabled={creatingModule}
+                      required
+                    />
+                  </div>
+
+                  <div className="mb-3">
+                    <label className="form-label">
+                      Module Title (Hindi)
+                      <small className="text-muted ms-2">Optional</small>
+                    </label>
+
+                    <input
+                      type="text"
+                      className="form-control"
+                      value={newModuleTitleHi}
+                      onChange={(e) => setNewModuleTitleHi(e.target.value)}
+                      disabled={creatingModule}
+                    />
+                  </div>
+
+                </div>
+
+                <div className="modal-footer">
+
+                  <button
+                    type="button"
+                    className="btn gray-btn"
+                    onClick={() => setShowModuleModal(false)}
+                    disabled={creatingModule}
+                  >
+                    Cancel
+                  </button>
+
+                  <button
+                    type="submit"
+                    className="btn green-btn"
+                    disabled={creatingModule}
+                  >
+                    {creatingModule ? "Creating..." : "Create Module"}
+                  </button>
+
+                </div>
+
+              </form>
+
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Leave Page Confirmation */}
       <ConfirmationDialogBoxUi

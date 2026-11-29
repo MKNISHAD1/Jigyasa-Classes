@@ -1,34 +1,36 @@
-import React, { useEffect, useState } from 'react'
+import React, { useContext, useEffect, useState } from 'react'
 import Tab from 'react-bootstrap/Tab';
 import Tabs from 'react-bootstrap/Tabs';  
 import HeaderUi from '../../Common/CommonUI/HeaderUi'
 import FooterUi from '../../Common/CommonUI/FooterUi'
-import { Link, useParams } from 'react-router-dom';
+import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'react-toastify';
-import { apiUrl } from '../../Common/http';
+import { apiUrl, token } from '../../Common/http';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faAngleDown, faAngleRight, faAngleUp, faArrowRight, faArrowTrendUp,faChalkboardTeacher, faCheck, faClock, faFolderTree, faHeart, faLanguage, faLayerGroup, faLink,  faPlay,  faPlayCircle,  faStar, faStopwatch, faUsers, faUserTie } from '@fortawesome/free-solid-svg-icons';
 import {  faClockFour, faFile, faFileLines,  } from '@fortawesome/free-regular-svg-icons';
 import CourseCurriculum from '../../backend/courses/CourseCurriculum';
 import no_lesson from '../../../assets/images/not-found2.jpeg'
 import { Accordion } from 'react-bootstrap';
-import { PUBLIC_ROUTES } from '../../../constants/nevigation/routes';
+import { AUTH_ROUTES, DASHBOARD_ROUTES, PUBLIC_ROUTES } from '../../../constants/nevigation/routes';
 import FaqSection from '../../backend/courses/FaqSection';
 import CourseCardUi from '../../Common/CommonUI/CourseCardUi';
 import { SwiperSlide, Swiper } from 'swiper/react';
 import Share_Course_Card_Ui from '../../Common/CommonUI/Share_Course_Card_Ui';
+import { AuthContext } from '../../backend/context/Auth';
 
 const ViewCourseUi = () => {
   const { id } = useParams();
   const { t, i18n } = useTranslation("viewcoursepage");
   const {t:commonT} = useTranslation("common")
-
+  const navigate = useNavigate();
   const [course, setCourse] = useState(null);
   const [loading, setLoading] = useState(true);
   const [faqs,setFaqs] = useState([]);
   const [showMore, setShowMore] = useState(false);
-
+  const [isEnrolled, setIsEnrolled] = useState(false);
+  const [checkingEnrollment, setCheckingEnrollment] = useState(true);
 
   const shareUrl = window.location.href;
   const highlights = course?.highlights?.[i18n.language] || course?.highlights?.en || [];
@@ -57,33 +59,123 @@ const ViewCourseUi = () => {
 
     // Fetch Course 
   const fetchCourse = async () => {
-    try {
-      const res = await fetch(apiUrl + "Course-View/" + id, {
-        headers: {
-          Accept: "application/json",
-                },
-      });
+      setLoading(true);
 
-      const result = await res.json();
+      try {
+          const res = await fetch(apiUrl + "Course-View/" + id, {
+              headers: {
+                  Accept: "application/json",
+              },
+          });
 
-      if (result.status) {
-        setCourse(result.course);
-        setSimilarCourses(result.similar_courses || []);
-      } else {
-        toast.error(t("errors.fetchCourse"));
+          const result = await res.json();
+
+          if (result.status) {
+              setCourse(result.course);
+              setSimilarCourses(result.similar_courses || []);
+          } else {
+              toast.error(t("errors.fetchCourse"));
+              setCourse(null);
+          }
+
+      } catch (error) {
+          console.error("Fetch error:", error);
+          toast.error(t("errors.fetchCourseGeneral"));
+          setCourse(null);
+
+      } finally {
+          setLoading(false);
       }
-    } catch (error) {
-      console.error("Fetch error:", error);
-      toast.error(t("errors.fetchCourseGeneral"));
-    } finally {
-      setLoading(false);
-    }
   };
 
   useEffect(() => {
     fetchCourse();
   }, [id]);
 
+  // Enroll Button Link for logged in user
+  
+  const handleEnroll = () => {
+    if (!course?.id) {
+        toast.error("Course information is unavailable.");
+        return;
+    }
+
+    const isFree = Number(course.price) === 0;
+
+    const checkoutRoute = isFree
+        ? PUBLIC_ROUTES.FREE_CHECKOUT_1
+        : PUBLIC_ROUTES.PAID_CHECKOUT_1;
+
+    navigate(checkoutRoute.replace(":id", course.id));
+  };
+
+  // Check Enrollment of active login 
+
+  useEffect(() => {
+      let cancelled = false;
+
+      const checkEnrollment = async () => {
+          setCheckingEnrollment(true);
+          setIsEnrolled(false);
+
+          const authToken = token();
+
+          // Guest user
+          if (!authToken) {
+              setCheckingEnrollment(false);
+              return;
+          }
+
+          try {
+              const res = await fetch(apiUrl + "my-course-list", {
+                  method: "GET",
+                  headers: {
+                      Accept: "application/json",
+                      Authorization: `Bearer ${authToken}`,
+                  },
+              });
+
+              if (!res.ok) {
+                  throw new Error("Unable to check enrollment.");
+              }
+
+              const result = await res.json();
+
+              const enrollments = Array.isArray(result.enrollments)
+                  ? result.enrollments
+                  : [];
+
+              const enrolled = enrollments.some(
+                  (item) =>
+                      String(item.course?.id) === String(id) &&
+                      item.enrollment?.status === "active"
+              );
+
+              if (!cancelled) {
+                  setIsEnrolled(enrolled);
+              }
+
+          } catch (error) {
+              console.error("Enrollment check error:", error);
+
+              if (!cancelled) {
+                  setIsEnrolled(false);
+              }
+
+          } finally {
+              if (!cancelled) {
+                  setCheckingEnrollment(false);
+              }
+          }
+      };
+
+      checkEnrollment();
+
+      return () => {
+          cancelled = true;
+      };
+
+  }, [id]);
 
   // Check If course have materials or not
   const hasMaterials = course?.modules?.some(module =>
@@ -146,7 +238,7 @@ const ViewCourseUi = () => {
   const [similarCourses, setSimilarCourses] = useState([]);
 
   // spiner while loading data 
-  if (loading) {
+  if (loading || checkingEnrollment ) {
     return (
 
         <div
@@ -340,9 +432,36 @@ const ViewCourseUi = () => {
 
                 {/* BUTTONS */}
                 <div className="Sidebar_Button">
-                  <button className="Enroll_Button">
+
+                  {/* <button className="Enroll_Button" onClick={handleEnroll}>
                     {t("pricing.enrollNow")}
-                  </button>
+                  </button> */}
+                  {checkingEnrollment ? (
+                    <button
+                        type="button"
+                        className="Enroll_Button"
+                        disabled
+                    >
+                        Checking...
+                    </button>
+                    ) : isEnrolled ? (
+                        <button
+                            type="button"
+                            className="Enroll_Button"
+                            onClick={() => navigate(DASHBOARD_ROUTES.VIEW_PROFILE)}
+                        >
+                            My Courses
+                        </button>
+                    ) : (
+                        <button
+                            type="button"
+                            className="Enroll_Button"
+                            onClick={handleEnroll}
+                        >
+                            Enroll Now
+                        </button>
+                  )}
+                    
                   <button className="Wishlist_Button" disabled>
                   <FontAwesomeIcon icon={faHeart} className='text-danger'/> {t("pricing.wishlist")}
                 </button>
@@ -763,10 +882,12 @@ const ViewCourseUi = () => {
               </div>
             </div>
 
-            {/* Curriculum Tab  */}
-            <div className="card shadow Curriculum_Section ">              
+            {/* Curriculum Tab */}
+            <div className="card shadow Curriculum_Section">
               {
-                course.lessons?.length > 0 ? (
+                course.modules?.some(
+                  module => Number(module.lessons_count || 0) > 0
+                ) ? (
                   <CourseCurriculum
                     modules={course.modules}
                     lessonsCount={course.lessons_count}
@@ -774,13 +895,25 @@ const ViewCourseUi = () => {
                   />
                 ) : (
                   <div className="Empty_Curriculum text-center">
-                    <h4> {t("curriculum.title")} <span>{t("curriculum.heading")} </span></h4>
+                    <h4>
+                      {t("curriculum.title")}{" "}
+                      <span>{t("curriculum.heading")}</span>
+                    </h4>
+
                     <img src={no_lesson} alt="No Lesson Found" />
 
+                    <h5>
+                      {t("curriculum.comingSoon")}{" "}
+                      <span>{t("curriculum.soon")}</span>
+                    </h5>
 
-                    <h5> {t("curriculum.comingSoon")} <span> {t("curriculum.soon")} </span></h5>
-                    <p> {t("curriculum.lessonsPreparing")} <span> {t("curriculum.prepared")} </span>. {t("curriculum.checkBack")} <span>{t("curriculum.later")}</span> .</p>
-                </div>
+                    <p>
+                      {t("curriculum.lessonsPreparing")}{" "}
+                      <span>{t("curriculum.prepared")}</span>.
+                      {" "}{t("curriculum.checkBack")}{" "}
+                      <span>{t("curriculum.later")}</span>.
+                    </p>
+                  </div>
                 )
               }
             </div>
@@ -843,10 +976,35 @@ const ViewCourseUi = () => {
 
                   {/* BUTTONS */}
                   <div className="Sidebar_Button">
-                    <button className="Enroll_Button">
+                    {/* <button className="Enroll_Button" onClick={handleEnroll}>
                       {t("pricing.enrollNow")}
-                    </button>
+                    </button> */}
 
+                  {checkingEnrollment ? (
+                    <button
+                        type="button"
+                        className="Enroll_Button"
+                        disabled
+                    >
+                        Checking...
+                    </button>
+                    ) : isEnrolled ? (
+                        <button
+                            type="button"
+                            className="Enroll_Button"
+                            onClick={() => navigate(DASHBOARD_ROUTES.VIEW_PROFILE)}
+                        >
+                            My Courses
+                        </button>
+                    ) : (
+                        <button
+                            type="button"
+                            className="Enroll_Button"
+                            onClick={handleEnroll}
+                        >
+                            Enroll Now
+                        </button>
+                  )}
                     <button className="Wishlist_Button" disabled>
                       <FontAwesomeIcon icon={faHeart} className='text-danger'/> {t("pricing.wishlist")}
                     </button>

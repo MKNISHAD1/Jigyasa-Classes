@@ -55,8 +55,23 @@ export const SIDEBAR_SECTIONS = [
 
     },
 
-    // Admin Access User Management
+        {
+        title: "Manage Course",
+        roles: ROLE_GROUPS.STUDENT_ACCESS,
+        icon: faBookOpen,
 
+        items: [
+            {
+                title: "Enrolled Courses",
+                path: COURSE_ROUTES.MY_COURSE_LIST,
+                icon: faBook,
+            },
+            
+        ]
+
+    },
+
+    // Admin Access User Management
     {
         title: "User Management",
         roles: ROLE_GROUPS.ADMIN_ACCESS,
@@ -148,8 +163,8 @@ export const SIDEBAR_SECTIONS = [
             },
         ],
     },
-    // Website
 
+    // Website
     {
         title: "Website",
 

@@ -99,40 +99,52 @@ class User extends Authenticatable implements MustVerifyEmail
             ]);
         });
 
-        // Automatically restore file from storage when User is restored
+        // Restore only the user's own media.
+        // Course restoration is intentionally independent.
         static::restored(function ($user) {
             foreach ($user->media()->withTrashed()->get() as $media) {
                 $media->restore();
             }
-
-            foreach ($user->coursesCreated()->withTrashed()->get() as $course) {
-                $course->restore();
-            }
-
-            foreach ($user->coursesTaught()->withTrashed()->get() as $course) {
-                $course->restore();
-            }
         });
 
-
-        // 🔥 Automatically delete file from storage when User is deleted
+        // Protect courses before permanent account deletion.
         static::deleting(function ($user) {
-                if ($user->isForceDeleting()) {
-                    // delete media
-                    foreach ($user->media as $media) {
-                        $media->forceDelete();
-                    }
 
-                    // delete courses
-                    foreach ($user->coursesCreated as $course) {
-                        $course->forceDelete();
-                    }
+            if (!$user->isForceDeleting()) {
+                return;
+            }
 
-                    foreach ($user->coursesTaught as $course) {
-                        $course->forceDelete();
-                    }
-                }
-        });    
+            $hasCreatedCourses = $user->coursesCreated()
+                ->withTrashed()
+                ->exists();
+
+            $hasTaughtCourses = $user->coursesTaught()
+                ->withTrashed()
+                ->exists();
+
+            $hasUploadedLessons = $user->lessonsUploaded()
+                ->withTrashed()
+                ->exists();
+
+            $hasLessonUploads = $user->lessonUploads()
+                ->exists();
+
+            if (
+                $hasCreatedCourses ||
+                $hasTaughtCourses ||
+                $hasUploadedLessons ||
+                $hasLessonUploads
+            ) {
+                throw new \RuntimeException(
+                    'This account cannot be permanently deleted because it has associated course or learning records. Resolve these records first.'
+                );
+            }
+
+            // Delete personal media only after all protection checks pass.
+            foreach ($user->media()->withTrashed()->get() as $media) {
+                $media->forceDelete();
+            }
+        });
     }
 
     // Media link function 
@@ -163,11 +175,21 @@ class User extends Authenticatable implements MustVerifyEmail
         return $this->hasMany(Course::class, 'created_by');
     }
 
+    public function lessonUploads()
+    {
+        return $this->hasMany(LessonUpload::class, 'user_id');
+    }
+
     public function lessonsUploaded()
     {
         return $this->hasMany(Lesson::class, 'uploaded_by');
     }
 
+    public function enrollments()
+    {
+        return $this->hasMany(Enrollment::class);
+    }
+    
     public function deletedBy()
     {
         return $this->belongsTo(User::class, 'deleted_by');

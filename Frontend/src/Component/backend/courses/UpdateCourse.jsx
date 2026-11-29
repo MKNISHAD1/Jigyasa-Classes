@@ -3,7 +3,7 @@ import { useForm } from "react-hook-form";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { apiUrl, token } from "../../Common/http";
 import { toast } from "react-toastify";
-import { faA, faAngleRight, faArrowLeft, faCamera, faChartSimple, faFileEdit, faFlag, faFloppyDisk, faFolderClosed, faFolderTree, faGlobe, faIndianRupee, faPen, faPlus, faStar, faTrash, faUpload } from "@fortawesome/free-solid-svg-icons";
+import { faA, faAngleRight, faArrowLeft, faCamera, faChartSimple, faCircleInfo, faDiagramProject, faFileEdit, faFlag, faFloppyDisk, faFolderClosed, faFolderTree, faGlobe, faIndianRupee, faPen, faPlus, faStar, faTrash, faUpload } from "@fortawesome/free-solid-svg-icons";
 import { COURSE_ROUTES, DASHBOARD_ROUTES } from "../../../constants/nevigation/routes";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { availabilityValidator } from "../../../utilities/validators";
@@ -35,13 +35,15 @@ const UpdateCourse = () => {
     reset,
     setValue,
     watch,
-    formState: { errors, isSubmitting, isDirty },
+    formState: { errors, isSubmitting, isDirty, touchedFields  },
   } = useForm({
       mode:"onChange", // onBlur  = after leaving the field and debounce validator 
       reValidateMode:"onChange",
     });
 
   const selectedCategory = watch("category_id");
+  const currentPrice  = watch("price");
+
 
   // Fetch course data
   useEffect(() => {
@@ -61,16 +63,6 @@ const UpdateCourse = () => {
 
           // ✅ Use full URL directly
           setPreview(result.course.thumbnail ? result.course.thumbnail : null);
-
-
-          // on 18 /9/25 can be use i above not work
-          // setPreview(
-          //   result.course.thumbnail
-          //     ? `${apiUrl.replace("api/", "")}${result.course.thumbnail}`
-          //     : null
-          // );
-
-
 
           // Reset form values
           reset({
@@ -313,7 +305,7 @@ const handleFileChange = (e) => {
     formData.append("description_en", data.description_en || "");
     formData.append("description_hi", data.description_hi || "");
     // Normal fields
-    formData.append("price", data.price || "");
+    formData.append("price", String(data.price ?? ""));
     formData.append("category_id", data.category_id || "");
     formData.append("subcategory_id", data.subcategory_id || "");
     formData.append("teacher_id", data.teacher_id || "");
@@ -321,6 +313,7 @@ const handleFileChange = (e) => {
 
     // Highlights 
     formData.append("language", data.language || "");
+    formData.append("course_formate", data.course_formate || "");
     formData.append("difficulty_level", data.difficulty_level || "");
 
     highlights.forEach(
@@ -915,6 +908,18 @@ if (loading) {
             )}
 
 
+          {/* Course Formate */}
+          <div className="mb-4">
+            <label className="form-label"> 
+              <FontAwesomeIcon icon={faDiagramProject} className="icon" />
+              Course Formate
+            </label>
+            <select {...register("course_formate")} disabled={saving} className="form-control">
+              <option value="Full-Time Course">Full-Time Course</option>
+              <option value="Crash Course">Crash Course</option>
+            </select>
+          </div>
+
           {/* Price & Status */}
           <div className=" row mb-4">
 
@@ -929,9 +934,36 @@ if (loading) {
                 max={999999}
                 step={1}
                 disabled={saving}
-                {...register("price")}
-                className="form-control"
+                className={`form-control ${
+                  errors.price 
+                    ? "is-invalid" 
+                    : touchedFields.price 
+                    ? "is-valid" 
+                    : ""
+                }`}
+                {...register("price", {
+                  required: "Price is required",
+                  valueAsNumber: true,
+                  min: {
+                    value: 0,
+                    message: "Price cannot be negative",
+                  },
+                  max: {
+                    value: 999999,
+                    message: "Maximum price is ₹999999",
+                  },
+                })}
               />
+              {errors.price && (
+                <p className="invalid-feedback">{errors.price.message}</p>
+              )}
+              {!errors.price && currentPrice !== "" && Number(currentPrice) === 0 && (
+                   <p className="text-success mt-1">
+                    <FontAwesomeIcon icon={faCircleInfo} />
+                    This course will be free for students.
+                  </p>
+                )}
+              
             </div>
 
             {/* Status */}
@@ -949,7 +981,7 @@ if (loading) {
 
           </div>
 
-          <div className="text-end">
+          <div className="text-end mt-4">
 
             {/* Cancel  Button */}
             <button

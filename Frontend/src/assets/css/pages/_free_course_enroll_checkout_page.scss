@@ -1,0 +1,1067 @@
+@use '../base/variables' as *;
+
+.free-checkout-page {
+  background: #eef6ff;
+  min-height: 70vh;
+  padding-bottom: 55px;
+  color: #172554;
+
+  .free-checkout-banner {
+    background-image: url('../../images/section-heading-bg6.jpeg');
+    background-size: cover;
+    background-position: center;
+    padding: 35px 0;
+    color: #fff;
+    position: relative;
+    overflow: hidden;
+
+    &::after {
+      content: "";
+      position: absolute;
+      width: 360px;
+      height: 360px;
+      border: 45px solid rgba(255, 255, 255, 0.07);
+      border-radius: 50%;
+      right: -100px;
+      top: -190px;
+    }
+  }
+
+  .checkout-banner-content {
+    display: flex;
+    align-items: center;
+    gap: 28px;
+    position: relative;
+    z-index: 1;
+
+    h2 {
+      font-size: 28px;
+      font-weight: 700;
+      margin: 0 0 7px;
+    }
+  }
+
+  .checkout-banner-icon {
+    width: 68px;
+    height: 68px;
+    border-radius: 16px;
+    color: $primary-color;
+    background: white;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 28px;
+  }
+
+  .checkout-breadcrumbs {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 9px;
+    font-size: 14px;
+    color: #dceaff;
+
+    a {
+      color: #fff;
+      text-decoration: none;
+
+      &:hover {
+        text-decoration: underline;
+      }
+    }
+
+    svg {
+      font-size: 11px;
+      color: #8bd7ff;
+    }
+  }
+
+  .breadcrumb-course-title {
+    max-width: 220px;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+
+  .free-checkout-content {
+    padding-top: 35px;
+  }
+
+  .free-checkout-main-card,
+  .checkout-sidebar-card {
+    background: #fff;
+    border: 1px solid #dce8f8;
+    border-radius: 18px;
+    box-shadow: 0 5px 18px rgba(20, 70, 130, 0.06);
+  }
+
+  .free-checkout-main-card {
+    padding: 25px 20px;
+  }
+
+  // Stepper
+
+  .checkout-stepper {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0 35px 28px;
+  }
+
+  .checkout-step {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    min-width: 95px;
+    color: #64748b;
+    font-weight: 500;
+    font-size: 15px;
+    text-align: center;
+
+    &.active {
+      color: #092d78;
+      font-weight: 700;
+
+      .step-circle {
+        background: #0861e9;
+        color: #fff;
+        border-color: #0861e9;
+      }
+    }
+  }
+
+  .step-circle {
+    width: 47px;
+    height: 47px;
+    border-radius: 50%;
+    border: 2px solid #dce2ec;
+    background: #f7f9fc;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 19px;
+    font-weight: 700;
+  }
+
+  .step-line {
+    flex: 1;
+    height: 2px;
+    background: #cbd5e1;
+    margin: 0 8px 25px;
+    max-width: 180px;
+  }
+
+  // Main sections
+
+  .checkout-section-card {
+    border: 1px solid #dce7f5;
+    border-radius: 15px;
+    padding: 20px;
+    margin-bottom: 18px;
+    background: #fff;
+  }
+
+  .checkout-section-heading,
+  .sidebar-card-heading {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    border-bottom: 1px solid #e4eaf2;
+    padding-bottom: 14px;
+    margin-bottom: 20px;
+
+    h4 {
+      margin: 0;
+      font-size: 20px;
+      font-weight: 700;
+      color: #102b70;
+    }
+  }
+
+  .section-icon {
+    width: 35px;
+    height: 35px;
+    border-radius: 10px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    color: #0861d9;
+    background: #eaf3ff;
+    font-size: 19px;
+    flex-shrink: 0;
+  }
+
+  // Course details
+
+  .checkout-course-details {
+    display: flex;
+    align-items: center;
+    gap: 20px;
+  }
+
+  .checkout-course-image {
+    width: 240px;
+    min-width: 240px;
+    height: 150px;
+    overflow: hidden;
+    border-radius: 12px;
+    background: #0a3c9c;
+
+    img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+  }
+
+  .course-image-placeholder {
+    width: 100%;
+    height: 100%;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    color: #fff;
+    font-size: 55px;
+  }
+
+  .checkout-course-info {
+    min-width: 0;
+
+    h3 {
+      font-size: 21px;
+      font-weight: 700;
+      color: #102b70;
+      margin: 0 0 10px;
+    }
+
+    p {
+      color: #536078;
+      font-size: 15px;
+      line-height: 1.6;
+      margin-bottom: 18px;
+    }
+  }
+
+  .checkout-course-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 18px;
+
+    span {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      color: #4b556b;
+      font-size: 14px;
+      font-weight: 500;
+    }
+
+    svg {
+      color: #1265d9;
+      font-size: 16px;
+    }
+  }
+
+  // Free notice
+
+  .free-course-notice {
+    display: flex;
+    align-items: center;
+    gap: 18px;
+    background: #e5f7ed;
+    border: 1px solid #c9ead7;
+    border-radius: 12px;
+    padding: 20px;
+    margin-bottom: 18px;
+
+    h4 {
+      color: #087a35;
+      font-size: 20px;
+      font-weight: 700;
+      margin: 0 0 5px;
+    }
+
+    p {
+      color: #334155;
+      font-size: 15px;
+      line-height: 1.5;
+      margin: 0;
+    }
+  }
+
+  .free-notice-icon {
+    width: 75px;
+    min-width: 75px;
+    height: 75px;
+    border-radius: 50%;
+    background: #d0f0dc;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #07853d;
+    font-size: 34px;
+  }
+
+  // Benefits
+
+  .checkout-benefits {
+    background: #edf5ff;
+    border: 1px solid #d2e4fa;
+    border-radius: 12px;
+    padding: 17px 20px;
+  }
+
+  .benefits-heading {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 12px;
+
+    svg {
+      color: #0861d9;
+      font-size: 18px;
+    }
+
+    h5 {
+      color: #102b70;
+      font-size: 17px;
+      font-weight: 700;
+      margin: 0;
+    }
+  }
+
+  .checkout-benefits ul {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+
+    li {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      color: #46536a;
+      font-size: 15px;
+      margin-bottom: 10px;
+
+      &:last-child {
+        margin-bottom: 0;
+      }
+
+      svg {
+        color: #168642;
+        font-size: 17px;
+      }
+    }
+  }
+
+  // Main actions
+
+  .checkout-actions {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 15px;
+    padding: 2px 10px 0;
+  }
+
+  .checkout-back-btn,
+  .checkout-primary-btn {
+    min-height: 53px;
+    padding: 0 23px;
+    border-radius: 11px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    font-weight: 700;
+    font-size: 15px;
+    transition: 0.2s ease;
+  }
+
+  .checkout-back-btn {
+    color: #102b70;
+    background: #fff;
+    border: 1px solid #8da3c5;
+
+    &:hover {
+      background: #f0f5ff;
+    }
+  }
+
+  .checkout-primary-btn {
+    color: #fff;
+    background: #075bea;
+    border: 1px solid #075bea;
+
+    &:hover:not(:disabled) {
+      background: #034ac7;
+      transform: translateY(-1px);
+    }
+
+    &:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+    }
+  }
+
+  // Sidebar
+
+  .checkout-sidebar {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+  }
+
+  .checkout-sidebar-card {
+    overflow: hidden;
+  }
+
+  .sidebar-card-heading {
+    padding: 20px 22px 15px;
+    margin: 0;
+
+    h4 {
+      font-size: 20px;
+    }
+  }
+
+  .order-summary-body {
+    padding: 15px 25px 22px;
+  }
+
+  .order-summary-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 15px;
+    padding: 15px 0;
+    border-bottom: 1px solid #e1e8f1;
+    color: #475569;
+    font-size: 15px;
+
+    strong {
+      max-width: 60%;
+      text-align: right;
+      color: #1e293b;
+      font-weight: 600;
+      overflow-wrap: anywhere;
+    }
+
+    .free-price {
+      color: #07853d;
+      font-size: 17px;
+    }
+  }
+
+  .order-summary-total {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    padding-top: 20px;
+
+    strong:first-child {
+      color: #102b70;
+      font-size: 19px;
+    }
+
+    strong:last-child {
+      color: #07853d;
+      font-size: 27px;
+    }
+  }
+
+  .secure-enrollment-body {
+    padding: 18px 25px 22px;
+    display: flex;
+    flex-direction: column;
+    gap: 17px;
+
+    div {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      color: #334155;
+      font-size: 15px;
+      font-weight: 500;
+    }
+
+    svg {
+      color: #168642;
+      font-size: 22px;
+      flex-shrink: 0;
+    }
+  }
+}
+
+
+// Loading and error states
+
+.free-checkout-loading,
+.free-checkout-error {
+  min-height: 450px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  text-align: center;
+  padding: 30px;
+}
+
+.free-checkout-error {
+  .error-icon {
+    color: #64748b;
+    font-size: 50px;
+    margin-bottom: 20px;
+  }
+}
+
+
+// Responsive
+
+@media (max-width: 991px) {
+  .free-checkout-page {
+    .checkout-sidebar {
+      margin-top: 5px;
+    }
+  }
+}
+
+@media (max-width: 767px) {
+  .free-checkout-page {
+    .free-checkout-banner {
+      padding: 20px 0;
+    }
+
+    .checkout-banner-content {
+      gap: 15px;
+
+      h2 {
+        font-size: 23px;
+      }
+    }
+
+    .checkout-banner-icon {
+      width: 55px;
+      height: 55px;
+      font-size: 23px;
+    }
+
+    .checkout-breadcrumbs {
+      font-size: 12px;
+      gap: 6px;
+    }
+
+    .free-checkout-content {
+      padding-top: 20px;
+    }
+
+    .free-checkout-main-card {
+      padding: 17px 12px;
+    }
+
+    .checkout-stepper {
+      padding: 0 0 23px;
+    }
+
+    .checkout-step {
+      min-width: 75px;
+      font-size: 12px;
+    }
+
+    .step-circle {
+      width: 40px;
+      height: 40px;
+      font-size: 16px;
+    }
+
+    .step-line {
+      margin-left: 3px;
+      margin-right: 3px;
+      margin-bottom: 22px;
+    }
+
+    .checkout-section-card {
+      padding: 15px;
+    }
+
+    .checkout-section-heading,
+    .sidebar-card-heading {
+      h4 {
+        font-size: 17px;
+      }
+    }
+
+    .checkout-course-details {
+      flex-direction: column;
+      align-items: stretch;
+    }
+
+    .checkout-course-image {
+      width: 100%;
+      min-width: 100%;
+      height: 190px;
+    }
+
+    .checkout-course-info {
+      h3 {
+        font-size: 19px;
+      }
+    }
+
+    .checkout-course-meta {
+      gap: 12px;
+    }
+
+    .free-course-notice {
+      padding: 15px;
+      gap: 12px;
+
+      h4 {
+        font-size: 17px;
+      }
+
+      p {
+        font-size: 14px;
+      }
+    }
+
+    .free-notice-icon {
+      width: 55px;
+      min-width: 55px;
+      height: 55px;
+      font-size: 25px;
+    }
+
+    .checkout-benefits {
+      padding: 15px;
+    }
+
+    .checkout-actions {
+      flex-direction: column-reverse;
+      padding: 0;
+
+      button {
+        width: 100%;
+      }
+    }
+
+    .order-summary-body {
+      padding: 12px 18px 18px;
+    }
+
+    .secure-enrollment-body {
+      padding: 17px 20px;
+    }
+  }
+}
+
+////////  STEP 2
+/// 
+
+.confirmation-description {
+    color: #596579;
+    font-size: 14px;
+    margin: 0;
+    padding-top: 2px;
+}
+
+.checkout-step.completed .step-circle {
+    background: #0866e9;
+    border-color: #0866e9;
+    color: #fff;
+}
+
+.checkout-stepper .step-line.active {
+    background: #0866e9;
+}
+
+.enrollment-price-body {
+    padding: 5px 4px 0;
+}
+
+.enrollment-price-row,
+.enrollment-price-total {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+}
+
+.enrollment-price-row {
+    padding: 12px 0;
+    color: #596579;
+    border-bottom: 1px solid #e5eaf2;
+}
+
+.enrollment-price-row strong {
+    color: #172033;
+    font-size: 17px;
+}
+
+.enrollment-price-total {
+    padding: 15px 0 3px;
+    color: #101f68;
+    font-size: 19px;
+}
+
+.enrollment-price-total strong:last-child {
+    color: #16833d;
+    font-size: 25px;
+}
+
+.checkout-primary-btn:disabled,
+.checkout-back-btn:disabled {
+    opacity: 0.65;
+    cursor: not-allowed;
+}
+
+@media (max-width: 575px) {
+    .confirmation-description {
+        font-size: 13px;
+    }
+
+    .enrollment-price-total {
+        font-size: 17px;
+    }
+
+    .enrollment-price-total strong:last-child {
+        font-size: 22px;
+    }
+}
+
+///// STEP 3
+/// 
+
+.free-enrollment-success-card {
+    background: #fff;
+    border: 1px solid #e2eaf5;
+    border-radius: 16px;
+    padding: 22px;
+    box-shadow: 0 5px 24px rgba(25, 75, 140, 0.07);
+}
+
+.enrollment-success-content {
+    max-width: 900px;
+    margin: 20px auto 0;
+    text-align: center;
+}
+
+.enrollment-success-illustration {
+    position: relative;
+    width: 180px;
+    height: 155px;
+    margin: 0 auto 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.success-illustration-circle {
+    width: 130px;
+    height: 130px;
+    border-radius: 50%;
+    background: #e2f6eb;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #0755cf;
+    font-size: 65px;
+}
+
+.success-check-icon {
+    position: absolute;
+    right: 17px;
+    bottom: 20px;
+    width: 47px;
+    height: 47px;
+    border-radius: 50%;
+    background: #159b4a;
+    color: #fff;
+    border: 4px solid #fff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 19px;
+}
+
+.success-decoration {
+    position: absolute;
+    width: 9px;
+    height: 9px;
+    border-radius: 2px;
+    transform: rotate(45deg);
+}
+
+.decoration-one {
+    top: 20px;
+    left: 30px;
+    background: #f4b51c;
+}
+
+.decoration-two {
+    top: 48px;
+    left: 8px;
+    background: #1396e8;
+}
+
+.decoration-three {
+    top: 20px;
+    right: 25px;
+    background: #f4b51c;
+}
+
+.decoration-four {
+    top: 52px;
+    right: 5px;
+    background: #e94c55;
+}
+
+.enrollment-success-content > h2 {
+    color: #08752f;
+    font-size: 29px;
+    font-weight: 750;
+    margin-bottom: 10px;
+}
+
+.success-description {
+    color: #596579;
+    font-size: 16px;
+    line-height: 1.6;
+    max-width: 560px;
+    margin: 0 auto 25px;
+}
+
+.success-description strong {
+    color: #172033;
+}
+
+.success-free-notice {
+    max-width: 700px;
+    margin: 0 auto 25px;
+    padding: 17px 22px;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    text-align: left;
+    background: #e7f7ed;
+    border: 1px solid #d1efdc;
+    border-radius: 12px;
+}
+
+.success-notice-icon {
+    flex-shrink: 0;
+    width: 45px;
+    height: 45px;
+    border-radius: 50%;
+    background: #159b4a;
+    color: #fff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 20px;
+}
+
+.success-free-notice h4 {
+    color: #08752f;
+    font-size: 17px;
+    font-weight: 700;
+    margin: 0 0 4px;
+}
+
+.success-free-notice p {
+    color: #344054;
+    font-size: 14px;
+    margin: 0;
+    line-height: 1.5;
+}
+
+.success-enrollment-details {
+    max-width: 700px;
+    margin: 0 auto 25px;
+    padding: 16px 20px;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 18px;
+    background: #f8faff;
+    border: 1px solid #e2eaf5;
+    border-radius: 12px;
+    text-align: left;
+}
+
+.success-detail-item {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.success-detail-item span {
+    color: #64748b;
+    font-size: 12px;
+}
+
+.success-detail-item strong {
+    color: #172033;
+    font-size: 14px;
+}
+
+.success-detail-item .success-status {
+    color: #16833d;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.success-main-actions {
+    display: flex;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 14px;
+    margin: 0 auto 32px;
+}
+
+.success-primary-btn,
+.success-secondary-btn {
+    min-width: 210px;
+    min-height: 48px;
+    padding: 11px 20px;
+    border-radius: 9px;
+    font-size: 14px;
+    font-weight: 650;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    transition: 0.2s ease;
+}
+
+.success-primary-btn {
+    background: #075bea;
+    border: 1px solid #075bea;
+    color: #fff;
+}
+
+.success-primary-btn:hover {
+    background: #034ac5;
+    border-color: #034ac5;
+}
+
+.success-secondary-btn {
+    background: #fff;
+    border: 1px solid #075bea;
+    color: #101f68;
+}
+
+.success-secondary-btn:hover {
+    background: #f0f6ff;
+}
+
+.success-next-section {
+    border-top: 1px solid #e1e7f0;
+    padding-top: 24px;
+    text-align: left;
+}
+
+.success-next-section > h4 {
+    color: #101f68;
+    font-size: 19px;
+    font-weight: 700;
+    margin-bottom: 18px;
+}
+
+.success-next-card {
+    height: 100%;
+    min-height: 155px;
+    padding: 17px 12px;
+    border: 1px solid #e0e8f3;
+    border-radius: 11px;
+    background: #f9fbff;
+    text-align: center;
+}
+
+.next-card-icon {
+    width: 42px;
+    height: 42px;
+    margin: 0 auto 10px;
+    border-radius: 50%;
+    background: #e8f1ff;
+    color: #075bea;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 17px;
+}
+
+.success-next-card h5 {
+    color: #101f68;
+    font-size: 15px;
+    font-weight: 700;
+    margin-bottom: 7px;
+}
+
+.success-next-card p {
+    color: #596579;
+    font-size: 13px;
+    line-height: 1.5;
+    margin: 0;
+}
+
+.success-explore-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 9px;
+    margin-top: 20px;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: #075bea;
+    font-size: 14px;
+    font-weight: 650;
+}
+
+.success-explore-link:hover {
+    color: #034ac5;
+}
+
+@media (max-width: 575px) {
+    .free-enrollment-success-card {
+        padding: 14px;
+    }
+
+    .enrollment-success-content > h2 {
+        font-size: 23px;
+    }
+
+    .success-description {
+        font-size: 14px;
+    }
+
+    .success-free-notice {
+        padding: 14px;
+        gap: 11px;
+    }
+
+    .success-free-notice h4 {
+        font-size: 15px;
+    }
+
+    .success-free-notice p {
+        font-size: 13px;
+    }
+
+    .success-enrollment-details {
+        flex-direction: column;
+        gap: 13px;
+    }
+
+    .success-primary-btn,
+    .success-secondary-btn {
+        width: 100%;
+    }
+
+    .success-next-section > h4 {
+        font-size: 17px;
+    }
+}

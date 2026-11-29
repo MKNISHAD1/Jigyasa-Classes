@@ -6,7 +6,7 @@ import { toast } from "react-toastify";
 import { useTranslation } from "react-i18next";
 import { COURSE_ROUTES, DASHBOARD_ROUTES } from "../../../constants/nevigation/routes";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import { faAngleLeft, faAngleRight, faArrowDownShortWide, faArrowLeft, faBook, faCheck, faCircleMinus, faCirclePlay, faCircleXmark, faPen, faPlus, faTractor, faTrash } from "@fortawesome/free-solid-svg-icons";
+import { faAngleLeft, faAngleRight, faArrowDownShortWide, faArrowLeft, faBook, faCheck, faCircleCheck, faCircleMinus, faCirclePlay, faCircleXmark, faPen, faPlus, faSackDollar, faTractor, faTrash } from "@fortawesome/free-solid-svg-icons";
 import PageNotFound from '../../../assets/images/not-found.jpeg';
 import ConfirmationDialogBoxUi from '../../Common/CommonUI/ConfirmationDialogBoxUi';
 
@@ -1160,6 +1160,14 @@ if (loading) {
                                 {lesson.status}
                               </span>
 
+                              <span className="mb-2">
+                                {
+                                lesson.is_free_preview ?  (
+                                    <><span className="fw-semibold text-success"><FontAwesomeIcon icon={faCircleCheck} className="mx-1"/>Free</span> </>
+                                  ) : (
+                                    <><span className="fw-semibold"><FontAwesomeIcon icon={faSackDollar} className="mx-1"/>Paid</span></>
+                                  )}
+                              </span>
                             </li>
 
                           ))}
@@ -1219,6 +1227,7 @@ if (loading) {
 
               ) : (
                 <>
+                  {/* No lesson */}
                   <div className="d-flex justify-content-center py-2">
                     <div className="d-flex align-items-center">
 
@@ -1349,6 +1358,15 @@ if (loading) {
                                   {lesson.title?.[i18n.language] ||
                                     lesson.title?.en}
                                 </label>
+
+                              <span className="ms-auto">
+                                {
+                                lesson.is_free_preview ?  (
+                                    <><span className="fw-semibold text-success"><FontAwesomeIcon icon={faCircleCheck} className="mx-1"/>Free</span> </>
+                                  ) : (
+                                    <><span className="fw-semibold"><FontAwesomeIcon icon={faSackDollar} className="mx-1"/>Paid</span></>
+                                  )}
+                              </span>
                               </div>
                             
                           ))}
@@ -1574,6 +1592,8 @@ if (loading) {
                               {module.title?.[i18n.language] || module.title?.en}
                             </h5>
 
+                            
+
                           </div>
 
                           <button
@@ -1616,6 +1636,15 @@ if (loading) {
                                 {lesson.title?.[i18n.language] ||
                                   lesson.title?.en}
                               </label>
+
+                              <span className="ms-auto">
+                                {
+                                lesson.is_free_preview ?  (
+                                    <><span className="fw-semibold text-success"><FontAwesomeIcon icon={faCircleCheck} className="mx-1"/>Free</span> </>
+                                  ) : (
+                                    <><span className="fw-semibold"><FontAwesomeIcon icon={faSackDollar} className="mx-1"/>Paid</span></>
+                                  )}
+                              </span>
                             </div>
 
                             ))

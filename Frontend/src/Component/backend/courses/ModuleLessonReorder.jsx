@@ -6,7 +6,7 @@ import { toast } from "react-toastify";
 import i18n from "../../../i18n/i18n";
 import HeaderUi from "../../Common/CommonUI/HeaderUi";
 import FooterUi from "../../Common/CommonUI/FooterUi";
-import { faAngleRight, faArrowLeft, faGripVertical, faSave } from "@fortawesome/free-solid-svg-icons";
+import { faAngleRight, faArrowLeft, faCircleCheck, faGripVertical, faSackDollar, faSave } from "@fortawesome/free-solid-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 
 const ModuleLessonReorder = () => {
@@ -182,7 +182,7 @@ return (
 
       {/* Breadcrumbs */}
       <div className="d-flex justify-content-between align-items-center">
-          <section className="breadcrumb-section">
+          <section className="breadcrumb-section pt-3 px-3">
               <h3>Course <span>Structure</span></h3>
 
               <Link className='bread-link' to=""><span>My Course</span></Link>
@@ -235,12 +235,25 @@ return (
                       {...provided.dragHandleProps}
                       className="list-group-item"
                     >
-                    <span className="text-capitalize">
-                      <FontAwesomeIcon icon={faGripVertical} className='mx-2'/> 
-                      {lesson.order} . 
-                      {" "}
-                      {lesson.title?.[i18n.language] || lesson.title?.en}
-                    </span>
+                      <div className="d-flex justify-content-between">
+
+                        <span className="text-capitalize ">
+                          <FontAwesomeIcon icon={faGripVertical} className='mx-2'/> 
+                          {lesson.order} . 
+                          {" "}
+                          {lesson.title?.[i18n.language] || lesson.title?.en}
+                        </span>
+
+                        <span>
+                          {console.log(lesson)}
+                          {
+                          lesson.is_free_preview ?  (
+                              <><span className="fw-semibold text-success"><FontAwesomeIcon icon={faCircleCheck} className="mx-1"/>Free</span> </>
+                            ) : (
+                              <><span className="fw-semibold"><FontAwesomeIcon icon={faSackDollar} className="mx-1"/>Paid</span></>
+                            )}
+                        </span>
+                      </div>
 
                     </div>
 

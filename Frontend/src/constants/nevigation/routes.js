@@ -12,7 +12,14 @@ export const PUBLIC_ROUTES = {
   COURSES: "/courses",
   COURSE_CARD: "/coursecard",
   COURSE_VIEW: "/courseview/:id/:title",
+  FREE_CHECKOUT_1: "/free-course-enroll/:id/checkout-step-1",
+  FREE_CHECKOUT_2: "/free-course-enroll/:id/checkout-step-2",
+  FREE_CHECKOUT_3: "/free-course-enroll/:id/checkout-step-3",
+  PAID_CHECKOUT_1: "/paid-course-enroll/:id/checkout-step-1",
+  PAID_CHECKOUT_2: "/paid-course-enroll/:id/checkout-step-2",
+  PAID_CHECKOUT_3: "/paid-course-enroll/:id/checkout-step-3",
   Course_Teacher_Profile:"/teacher-profile-view/:id",
+  LESSSON_PLAYER : "/course/:courseId/lesson-player/:lessonId",
 };
 
 // Authenticaton
@@ -50,6 +57,7 @@ export const COURSE_ROUTES = {
 
   LIST: `${PREFIX.ADMIN}/courses`,
   MY_COURSE: `${COURSE}/my-courses`,
+  MY_COURSE_LIST: `${COURSE}/my-course-list`,
   CREATE: `${COURSE}/create`,
   VIEW: `${COURSE}/view-course/:id`,
   UPDATE: `${COURSE}/update-course/:id`,

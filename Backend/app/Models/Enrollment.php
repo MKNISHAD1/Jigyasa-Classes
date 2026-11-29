@@ -1,0 +1,42 @@
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Model;
+
+class Enrollment extends Model
+{
+    public const STATUS_ACTIVE = 'active';
+    public const STATUS_CANCELLED = 'cancelled';
+
+    protected $fillable = [
+        'user_id',
+        'course_id',
+        'source',
+        'status',
+        'enrolled_at',
+        'cancelled_at',
+    ];
+
+    protected $casts = [
+        'enrolled_at' => 'datetime',
+        'cancelled_at' => 'datetime',
+    ];
+
+    public function user()
+    {
+        return $this->belongsTo(User::class);
+    }
+
+    public function course()
+    {
+        return $this->belongsTo(Course::class);
+    }
+
+    public function scopeActive($query)
+    {
+        return $query->where('status', self::STATUS_ACTIVE)
+                     ->whereNull('cancelled_at');
+    }
+
+}

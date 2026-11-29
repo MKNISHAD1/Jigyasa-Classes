@@ -24,6 +24,8 @@ use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 
+use Illuminate\Validation\ValidationException;
+
 use App\Helpers\ActivityLogger;
 
 use App\Traits\HasTranslations;
@@ -1127,14 +1129,17 @@ class LessonController extends Controller
             'description_hi' =>
                 'nullable|string',
 
-            'status' =>
-                'nullable|in:draft,published,archived',
+            // 'status' =>
+            //     'nullable|in:draft,published,archived',
 
-            'published_at' =>
-                'nullable|date',
+            // 'published_at' =>
+            //     'nullable|date',
 
             'order' =>
                 'nullable|integer|min:1',
+
+            'module_id' => 
+                'nullable|integer|exists:course_modules,id',
         ]);
 
         //change 2
@@ -1155,6 +1160,13 @@ class LessonController extends Controller
                 'status' => false,
                 'message' => 'Unauthorized video upload session.'
             ], 403);
+        }
+
+        if ((int) $lessonUpload->course_id !== (int) $courseId) {
+            return response()->json([
+                'status' => false,
+                'message' => 'Upload session does not belong to this course.'
+            ], 422);
         }
 
         /*
@@ -1201,25 +1213,61 @@ class LessonController extends Controller
         |
         */
 
-        $generalModule = CourseModule::where(
-            'course_id',
-            $courseId
-        )
-        ->where(
-            'title',
-            'General'
-        )
-        ->first();
+        // $generalModule = CourseModule::where(
+        //     'course_id',
+        //     $courseId
+        // )
+        // ->where(
+        //     'title',
+        //     'General'
+        // )
+        // ->first();
 
 
-        if (!$generalModule) {
-            return response()->json([
-                'status' => false,
-                'message' =>
-                    'General module not found for this course.'
-            ], 422);
+        // if (!$generalModule) {
+        //     return response()->json([
+        //         'status' => false,
+        //         'message' =>
+        //             'General module not found for this course.'
+        //     ], 422);
+        // }
+
+        /*
+        |--------------------------------------------------------------------------
+        | Determine lesson module
+        |--------------------------------------------------------------------------
+        */
+
+        $module = null;
+
+        if (!empty($validated['module_id'])) {
+
+            $module = CourseModule::where('id', $validated['module_id'])
+                ->where('course_id', $courseId)
+                ->first();
+
+            if (!$module) {
+                return response()->json([
+                    'status' => false,
+                    'message' => 'Selected module does not belong to this course.'
+                ], 422);
+            }
+
+        } else {
+
+            // Fallback to permanent General module.
+
+            $module = CourseModule::where('course_id', $courseId)
+                ->where('title', 'General')
+                ->first();
+
+            if (!$module) {
+                return response()->json([
+                    'status' => false,
+                    'message' => 'General module not found for this course.'
+                ], 422);
+            }
         }
-
 
         /*
         |--------------------------------------------------------------------------
@@ -1250,7 +1298,9 @@ class LessonController extends Controller
 
         $lesson = Lesson::create([
 
-            'module_id' => $generalModule->id,
+            // 'module_id' => $generalModule->id,
+
+            'module_id' => $module->id,
 
             'course_id' => $courseId,
 
@@ -1264,9 +1314,9 @@ class LessonController extends Controller
 
             'description' => $validated['description_en'] ?? null,
 
-            'status' => $validated['status'] ?? 'draft',
+            'status' => 'draft',
 
-            'published_at' => $validated['published_at'] ?? null,
+            'published_at' => null,
 
             /*|--------------------------------------------------------------------------
             | HLS video
@@ -2832,6 +2882,176 @@ class LessonController extends Controller
     }
 
     /**
+    * Update Status of multiple lessons at once
+    */
+
+    public function bulkUpdateLessonStatus(Request $request, $courseId)
+    {
+        $user = Auth::user();
+
+        /*
+        |--------------------------------------------------------------------------
+        | Validate request
+        |--------------------------------------------------------------------------
+        */
+
+        $validated = $request->validate([
+            'lesson_ids'   => 'required|array|min:1',
+            'lesson_ids.*' => 'required|integer|distinct',
+            'status'       => 'required|in:draft,published',
+        ]);
+
+        /*
+        |--------------------------------------------------------------------------
+        | Course authorization
+        |--------------------------------------------------------------------------
+        */
+
+        $course = Course::findOrFail($courseId);
+
+        $isOwnerOrAssignedTeacher = (
+            $user->id === $course->created_by ||
+            $user->id === $course->teacher_id
+        );
+
+        if (
+            !$isOwnerOrAssignedTeacher &&
+            !$user->hasAnyRole(['admin', 'super_admin'])
+        ) {
+            return response()->json([
+                'status' => false,
+                'message' => 'Unauthorized to update lesson statuses for this course.',
+            ], 403);
+        }
+
+        /*
+        |--------------------------------------------------------------------------
+        | Bulk status update
+        |--------------------------------------------------------------------------
+        */
+
+        $result = DB::transaction(function () use (
+            $validated,
+            $courseId,
+            $user
+        ) {
+
+            $lessons = Lesson::where('course_id', $courseId)
+                ->whereIn('id', $validated['lesson_ids'])
+                ->lockForUpdate()
+                ->get();
+
+            /*
+            |--------------------------------------------------------------------------
+            | Ensure every selected lesson belongs to this course
+            |--------------------------------------------------------------------------
+            */
+
+            if ($lessons->count() !== count($validated['lesson_ids'])) {
+                throw ValidationException::withMessages([
+                    'lesson_ids' => [
+                        'One or more selected lessons are invalid, deleted, or do not belong to this course.'
+                    ],
+                ]);
+            }
+
+            /*
+            |--------------------------------------------------------------------------
+            | Publishing requires successfully processed video uploads
+            |--------------------------------------------------------------------------
+            */
+
+            if ($validated['status'] === 'published') {
+
+                $unprocessedLessons = $lessons->filter(function ($lesson) {
+                    return !$lesson->uploads()
+                        ->where('status', 'processed')
+                        ->exists();
+                });
+
+                if ($unprocessedLessons->isNotEmpty()) {
+                    $titles = $unprocessedLessons
+                        ->pluck('title')
+                        ->values()
+                        ->all();
+
+                    throw ValidationException::withMessages([
+                        'lesson_ids' => [
+                            'Cannot publish lessons whose video upload has not been successfully processed: '
+                            . implode(', ', $titles),
+                        ],
+                    ]);
+                }
+            }
+
+            /*
+            |--------------------------------------------------------------------------
+            | Update statuses
+            |--------------------------------------------------------------------------
+            */
+
+            foreach ($lessons as $lesson) {
+
+                $oldStatus = $lesson->status;
+                $newStatus = $validated['status'];
+
+                // Skip lessons that already have the requested status.
+                if ($oldStatus === $newStatus) {
+                    continue;
+                }
+
+                $lesson->status = $newStatus;
+
+                /*
+                * Preserve the first publication date.
+                * Assign it only when publishing for the first time.
+                */
+                if (
+                    $newStatus === 'published' &&
+                    empty($lesson->published_at)
+                ) {
+                    $lesson->published_at = now();
+                }
+
+                // Keep published_at when moving back to draft.
+                $lesson->save();
+
+                /*
+                |--------------------------------------------------------------------------
+                | Activity Log
+                |--------------------------------------------------------------------------
+                */
+
+                ActivityLogger::log('Updated_Lesson_Status', null, [
+                    'entity_type' => 'lesson',
+                    'entity_id' => $lesson->id,
+                    'entity_title' => $lesson->title,
+                    'course_id' => $lesson->course_id,
+                    'old_status' => $oldStatus,
+                    'new_status' => $newStatus,
+                    'bulk_action' => true,
+                    'updated_by' => $user->id,
+                ]);
+            }
+
+            return [
+                'updated_count' => $lessons
+                    ->where('status', $validated['status'])
+                    ->count(),
+                'status' => $validated['status'],
+            ];
+        });
+
+        return response()->json([
+            'status' => true,
+            'message' => $result['updated_count'] . ' lessons marked as '
+                . $result['status'] . ' successfully.',
+            'updated_count' => $result['updated_count'],
+            'new_status' => $result['status'],
+        ]);
+    }
+
+    /**
      * Download lesson Material
      */
     public function downloadMaterial($courseId, $materialId)
@@ -3426,6 +3646,7 @@ class LessonController extends Controller
             ],401);
         }
 
+
         /*
         * Use the original Bunny video path.
         *
@@ -3435,6 +3656,13 @@ class LessonController extends Controller
         $signedUrl = $this->generateBunnySignedUrl(
             $lesson->bunny_video_url
         );
+
+                \Log::info('Teacher HLS URL Debug', [
+    'lesson_id' => $lesson->id,
+    'original_url' => $lesson->bunny_video_url,
+    'signed_url' => $signedUrl,
+]);
+
 
         return response()->json([
             'url' => $signedUrl,
@@ -3448,51 +3676,49 @@ class LessonController extends Controller
     private function formatLesson(Lesson $lesson)
     {
         
-                return [
-                    'id'       => $lesson->id,
+        return [
+            'id'       => $lesson->id,
 
-                    'title'    => [
-                        'en' => $lesson->title,
-                        'hi' => $lesson->translateField('title','hi') ?? $lesson->title,
-                    ],
-                    
-                    'description' => [
-                        'en' => $lesson->description,
-                        'hi' => $lesson->translateField('description','hi') ?? $lesson->description,
-                    ],
+            'title'    => [
+                'en' => $lesson->title,
+                'hi' => $lesson->translateField('title','hi') ?? $lesson->title,
+            ],
+            
+            'description' => [
+                'en' => $lesson->description,
+                'hi' => $lesson->translateField('description','hi') ?? $lesson->description,
+            ],
 
-                    'bunny_video_url' => $lesson->bunny_video_url,
-                    'bunny_signed_url' => $lesson->signed_url,
+            'bunny_video_url' => $lesson->bunny_video_url,
+            'bunny_signed_url' => $lesson->signed_url,
 
-                    'hls_url' => url('/hls-test/playlist.m3u8'),
-
-                    'order'    => $lesson->order,
-                    'is_free_preview' => $lesson->is_free_preview,
-                    'status'          => $lesson->status,
-                    'is_locked'       => $lesson->is_locked,
-                    'published_at'    => $lesson->published_at,
-                    'updated_at'      => $lesson->updated_at,
-                    'duration'        => $lesson->duration,
-                    'module' => [
-                        'id' => $lesson->module?->id,
-                        'title' => [
-                            'en' => $lesson->module?->title ?? 'General',
-                            'hi' => $lesson->module?->translateField('title', 'hi')
-                                ?? $lesson->module?->title
-                                ?? 'General',
-                        ],
-                    ],
+            'order'    => $lesson->order,
+            'is_free_preview' => $lesson->is_free_preview,
+            'status'          => $lesson->status,
+            'is_locked'       => $lesson->is_locked,
+            'published_at'    => $lesson->published_at,
+            'updated_at'      => $lesson->updated_at,
+            'duration'        => $lesson->duration,
+            'module' => [
+                'id' => $lesson->module?->id,
+                'title' => [
+                    'en' => $lesson->module?->title ?? 'General',
+                    'hi' => $lesson->module?->translateField('title', 'hi')
+                        ?? $lesson->module?->title
+                        ?? 'General',
+                ],
+            ],
 
 
-                    // Map lesson media files as materials
-                    'materials' => $lesson->media->map(fn ($file) => [
-                        'id'   => $file->id,
-                        'url'  => $lesson->generateBunnySignedUrl(
-                            parse_url($file->url, PHP_URL_PATH)
-                        ),
-                        'name' => $file->original_name ?? basename($file->url),
-                    ]),
-                ];
+            // Map lesson media files as materials
+            'materials' => $lesson->media->map(fn ($file) => [
+                'id'   => $file->id,
+                'url'  => $lesson->generateBunnySignedUrl(
+                    parse_url($file->url, PHP_URL_PATH)
+                ),
+                'name' => $file->original_name ?? basename($file->url),
+            ]),
+        ];
     }
 
 }

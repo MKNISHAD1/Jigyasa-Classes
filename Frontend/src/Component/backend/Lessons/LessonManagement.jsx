@@ -9,7 +9,7 @@ import ActionButtons from '../../Common/CommonUI/ActionButtonsUi';
 import DataTable from 'react-data-table-component';
 import nolesson from "../../../assets/images/not-found2.jpeg"
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { faAngleRight, faArrowLeft, faCheck, faPlus, faTrash } from '@fortawesome/free-solid-svg-icons';
+import { faAngleRight, faArrowLeft, faCheck, faCircleCheck, faFilePen, faPlus, faSackDollar, faTrash } from '@fortawesome/free-solid-svg-icons';
 import { COURSE_ROUTES, DASHBOARD_ROUTES, LESSON_ROUTES } from '../../../constants/nevigation/routes';
 import ConfirmationDialogBoxUi from '../../Common/CommonUI/ConfirmationDialogBoxUi';
 
@@ -19,6 +19,8 @@ const LessonManagement = () => {
     const [course, setCourse] = useState(null);
     const [loading, setLoading] = useState(true);
     const [selectedLessons, setSelectedLessons] = useState([]);
+    const [clearSelectedRows, setClearSelectedRows] = useState(false);
+
     const [confirmation, setConfirmation] = useState({
         open: false,
         type: null,
@@ -173,6 +175,77 @@ const LessonManagement = () => {
     }
     };
 
+    // Open Bulk Status Update Confirmation
+    const bulkUpdateLessonStatus = (status) => {
+        if (selectedLessons.length === 0) {
+            toast.error("Select lessons first");
+            return;
+        }
+
+        setConfirmation({
+            open: true,
+            type: "bulk-status",
+            lesson: null,
+            count: selectedLessons.length,
+            status,
+        });
+    };
+
+    // Bulk Status Update Handler
+    const handleBulkStatusUpdate = async () => {
+        const newStatus = confirmation.status;
+
+        if (!newStatus || selectedLessons.length === 0) return;
+
+        try {
+            setConfirmationLoading(true);
+
+            const res = await fetch(
+                `${apiUrl}courses/${courseId}/lessons/bulk-status`,
+                {
+                    method: "PATCH",
+                    headers: {
+                        Authorization: `Bearer ${token()}`,
+                        Accept: "application/json",
+                        "Content-Type": "application/json",
+                    },
+                    body: JSON.stringify({
+                        lesson_ids: selectedLessons,
+                        status: newStatus,
+                    }),
+                }
+            );
+
+            const result = await res.json();
+
+            if (!res.ok || !result.status) {
+                toast.error(result.message || "Failed to update lesson status");
+                return;
+            }
+
+            toast.success(result.message);
+
+            setSelectedLessons([]);
+            setClearSelectedRows((prev) => !prev);
+
+            setConfirmation({
+                open: false,
+                type: null,
+                lesson: null,
+                count: 0,
+                status: null,
+            });
+
+            await fetchCourse();
+
+        } catch (error) {
+            console.error("Bulk status update error:", error);
+            toast.error("Failed to update lesson statuses");
+        } finally {
+            setConfirmationLoading(false);
+        }
+    };
+
   const columns = [
     { name: "#", 
       cell:(row,index) => index + 1, 
@@ -200,17 +273,17 @@ const LessonManagement = () => {
       sortable: true,
       wrap: true,
     },
-    // {
-    //   name: "Video",
-    //   cell: (row) =>
-    //     row.video_url ? (
-    //       <a href={row.video_url} target="_blank" rel="noreferrer" className="text-blue-500">
-    //         View
-    //       </a>
-    //     ) : (
-    //       <span className="text-gray-400">No video</span>
-    //     ),
-    // },
+    {
+      name: "Preview",
+      cell: (row) =>
+        row.is_free_preview ? (
+          <><span className="fw-semibold text-success"><FontAwesomeIcon icon={faCircleCheck} className="mx-1"/>Free</span> </>
+        ) : (
+          <><span className="fw-semibold"><FontAwesomeIcon icon={faSackDollar} className="mx-1"/>Paid</span></>
+        ),
+      sortable: true,
+      wrap: true,
+    },
     {
       name: "Materials",
       cell: (row) =>
@@ -310,27 +383,59 @@ const LessonManagement = () => {
 
         <div className="dashboard-card my-4">
             <div className="d-flex justify-content-between align-items-center mb-3">
-            <h6>{selectedLessons.length > 0 && `Selected: ${selectedLessons.length}`}</h6>
 
             <div className="d-flex gap-2">
 
                 <Link to={`/admin/lesson/create`} className="btn green-btn">
-                <FontAwesomeIcon icon={faPlus} /> Create Lesson
+                    <FontAwesomeIcon icon={faPlus} /> Create Lesson
                 </Link>
-                <Link to={`/admin/course/${courseId}/lessons/trashed`} className="btn btn-outline-danger">
-                <FontAwesomeIcon icon={faTrash} /> Deleted Lessons
+
+                <Link
+                    to={`/admin/course/${courseId}/lessons/trashed`}
+                    className="btn btn-outline-danger"
+                >
+                    <FontAwesomeIcon icon={faTrash} /> Deleted Lessons
                 </Link>
-                <button onClick={bulkDeleteLessons} className="btn btn-danger" disabled={selectedLessons.length === 0}>
-                <FontAwesomeIcon icon={faCheck} /> Delete Selected
+
+                <button
+                    type="button"
+                    onClick={() => bulkUpdateLessonStatus("published")}
+                    className="btn green-btn"
+                    disabled={selectedLessons.length === 0 || confirmationLoading}
+                >
+                    <FontAwesomeIcon icon={faCheck} /> Publish Selected
                 </button>
+
+                <button
+                    type="button"
+                    onClick={() => bulkUpdateLessonStatus("draft")}
+                    className="btn yellow-btn"
+                    disabled={selectedLessons.length === 0 || confirmationLoading}
+                >
+                   <FontAwesomeIcon icon={faFilePen} /> Mark Draft
+                </button>
+
+                <button
+                    onClick={bulkDeleteLessons}
+                    className="btn btn-danger"
+                    disabled={selectedLessons.length === 0 || confirmationLoading}
+                >
+                    <FontAwesomeIcon icon={faCheck} /> Delete Selected
+                </button>
+
             </div>
+
+
             </div>
+            <h6>{selectedLessons.length > 0 && `Selected: ${selectedLessons.length}`}</h6>
             <div className = "table-wrapper" >
                 <DataTable
                 columns={columns} 
                 data={course?.lessons || []}         
                 selectableRows
                 selectableRowsHighlight
+                selectableRowsVisibleOnly
+                clearSelectedRows={clearSelectedRows}
                 onSelectedRowsChange={(state) => setSelectedLessons(state.selectedRows.map(r => r.id))}
                 pagination 
                 highlightOnHover 
@@ -371,13 +476,29 @@ const LessonManagement = () => {
 
         title={
             confirmation.type === "delete-lesson"
-            ? "Delete Lesson"
-            : "Delete Lessons"
+                ? "Delete Lesson"
+                : confirmation.type === "bulk-delete-lessons"
+                ? "Delete Lessons"
+                : confirmation.type === "bulk-status"
+                ? confirmation.status === "published"
+                    ? "Publish Selected Lessons"
+                    : "Mark Selected Lessons as Draft"
+                : "Confirmation"
         }
 
-        confirmText="Delete"
+        confirmText={
+            confirmation.type === "bulk-status"
+                ? "Confirm"
+                : "Delete"
+        }
 
-        confirmVariant="danger"
+        confirmVariant={
+            confirmation.type === "bulk-status"
+                ? confirmation.status === "published"
+                    ? "success"
+                    : "warning"
+                : "danger"
+        }
 
         loading={confirmationLoading}
 
@@ -403,6 +524,10 @@ const LessonManagement = () => {
             } else if (confirmation.type === "bulk-delete-lessons") {
 
             handleBulkDeleteLessons();
+
+            } else if (confirmation.type === "bulk-status") {
+
+            handleBulkStatusUpdate();
 
             }
 
@@ -453,6 +578,38 @@ const LessonManagement = () => {
             >
                 The selected lessons will be moved to Deleted Lessons.
             </p>
+            </>
+        )}
+
+        {/* Bulk Status Update */}
+        {confirmation.type === "bulk-status" && (
+            <>
+                Are you sure you want to{" "}
+
+                <strong>
+                    {confirmation.status === "published"
+                        ? "publish"
+                        : "mark as draft"}
+                </strong>{" "}
+
+                <strong>{confirmation.count}</strong>{" "}
+
+                selected lessons?
+
+                <br />
+                <br />
+
+                {confirmation.status === "published" ? (
+                    <p className="text-success" style={{ fontSize: "12px" }}>
+                        These lessons will become available to enrolled students
+                        according to the course access rules.
+                    </p>
+                ) : (
+                    <p className="text-warning" style={{ fontSize: "12px" }}>
+                        These lessons will no longer be available as published
+                        lessons. Existing student access may be affected.
+                    </p>
+                )}
             </>
         )}
 

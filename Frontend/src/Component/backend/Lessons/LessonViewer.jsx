@@ -605,39 +605,51 @@ const getHlsUrl = useCallback(async () => {
 
   /// handle material download
   const handleDownload = async (material) => {
-  try {
-    const res = await fetch(
-      `${apiUrl}courses/${courseId}/materials/${material.id}/download`,
-      {
-        headers: {
-          Authorization: `Bearer ${token()}`,
-          Accept: "application/octet-stream",
-        },
+      try {
+          const res = await fetch(
+              `${apiUrl}courses/${courseId}/download-material/${material.id}`,
+              {
+                  headers: {
+                      Authorization: `Bearer ${token()}`,
+                      Accept: "application/octet-stream",
+                  },
+              }
+          );
+
+          if (!res.ok) {
+              throw new Error(`Download failed: ${res.status}`);
+          }
+
+          const blob = await res.blob();
+          const url = window.URL.createObjectURL(blob);
+
+          const a = document.createElement("a");
+          a.href = url;
+          a.download =
+              material.name ||
+              material.original_name ||
+              "lesson-material";
+
+          document.body.appendChild(a);
+          a.click();
+          a.remove();
+
+          window.URL.revokeObjectURL(url);
+
+      } catch (error) {
+          console.error("Download error:", error);
+          toast.error("Failed to download material");
       }
-    );
+  };
 
-    if (!res.ok) {
-      throw new Error(`Download failed: ${res.status}`);
-    }
+  const handleView = (material) => {
+      if (!material.url) {
+          toast.error("Material URL is unavailable");
+          return;
+      }
 
-    const blob = await res.blob();
-
-    const url = window.URL.createObjectURL(blob);
-
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = material.name || "lesson-material";
-    document.body.appendChild(a);
-    a.click();
-
-    a.remove();
-    window.URL.revokeObjectURL(url);
-
-  } catch (error) {
-    console.error("Download error:", error);
-    toast.error("Failed to download file");
-  }
-};
+      window.open(material.url, "_blank", "noopener,noreferrer");
+  };
 
   // ✅ Navigation logic
   const getLessonIndex = () =>
@@ -778,21 +790,20 @@ if (lessonError || !currentLesson) {
                   >
                     <span>{m.name}</span>
                     <div>
-                      <a
-                        href={m.url}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="btn btn-sm btn-outline-primary me-2"
+                      <button
+                          type="button"
+                          className="btn btn-sm btn-outline-primary me-2"
+                          onClick={() => handleView(m)}
                       >
-                        View
-                      </a>
+                          View
+                      </button>
 
                       <button
-                        type="button"
-                        className="btn btn-sm btn-outline-success"
-                        onClick={()=>handleDownload(m)}
+                          type="button"
+                          className="btn btn-sm btn-outline-success"
+                          onClick={() => handleDownload(m)}
                       >
-                        Download
+                          Download
                       </button>
                     </div>
                   </li>

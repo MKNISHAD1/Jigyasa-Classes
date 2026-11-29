@@ -8,7 +8,8 @@ use App\Traits\HasTranslations;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
-
+use Illuminate\Support\Facades\DB;
+use RuntimeException;
 
 class Course extends Model
 {
@@ -30,6 +31,7 @@ class Course extends Model
         'is_archived',
         'language',
         'difficulty_level',
+        'course_formate',
         'highlights',
         'rating',
     ];
@@ -50,7 +52,6 @@ class Course extends Model
         return $this->hasMany(CourseTranslation::class);
     }
 
-
     public function teacher()
     {
         return $this->belongsTo(User::class, 'teacher_id');
@@ -61,17 +62,16 @@ class Course extends Model
         return $this->belongsTo(User::class, 'created_by');
     }
 
-
     public function modules()
     {
-        return $this->hasMany(
-            CourseModule::class
-        )->orderBy('order');
+        return $this->hasMany(CourseModule::class)
+            ->orderBy('order');
     }
 
     public function lessons()
     {
-        return $this->hasMany(Lesson::class)->orderBy('order');
+        return $this->hasMany(Lesson::class)
+            ->orderBy('order');
     }
 
     public function category()
@@ -84,6 +84,10 @@ class Course extends Model
         return $this->belongsTo(Subcategory::class);
     }
 
+    public function enrollments()
+    {
+        return $this->hasMany(Enrollment::class);
+    }
 
     // Centralized media polymorphism
     public function media()
@@ -91,103 +95,140 @@ class Course extends Model
         return $this->morphMany(Media::class, 'owner');
     }
 
-    // One thumbnail per course (type = 'thumbnail')
+    // One thumbnail per course
     public function thumbnail()
     {
-        return $this->morphOne(Media::class, 'owner')->where('type', 'course_thumbnail');
+        return $this->morphOne(Media::class, 'owner')
+            ->where('type', 'course_thumbnail');
     }
 
-    // Record the user data for delete courses
     public function deletedBy()
     {
         return $this->belongsTo(User::class, 'deleted_by');
     }
 
-    /* --------------- Accessors ----------------- */
+    /* ---------------- Accessors ---------------- */
 
-    // Fallback logic for thumbnail: if none uploaded, fall back to teacher's profile pic
     public function getThumbnailUrlAttribute()
     {
         if ($this->thumbnail) {
-            // your Media::url stores a relative path; wrap with asset()
             return asset('storage/' . $this->thumbnail->url);
         }
 
-        // final fallback: a generic placeholder image
-        return asset('storage/uploads/courses/default/placeholder.jpg');
+        return asset(
+            'storage/uploads/courses/default/placeholder.jpg'
+        );
     }
 
-    /* --------------- Scopes (optional) --------- */
+    /* ---------------- Scopes ---------------- */
 
     public function scopePublished($query)
     {
         return $query->where('status', 'published');
     }
 
-
-
-    /* ---------------- Model Events (Delete, restore and force delete)---------------- */
+    /* ---------------- Model Events ---------------- */
 
     protected static function booted()
     {
-        
         parent::booted();
-        
-        // Cascade Automatically restore when courses are restored
+
+        /*
+         * Restore related records when a course is restored.
+         */
         static::restored(function ($course) {
 
-            // restore translations
-            $course->translations()->withTrashed()->restore();
+            $course->translations()
+                ->withTrashed()
+                ->restore();
 
-            // restore thumbnail
-            if ($course->thumbnail()->withTrashed()->exists()) {
-                $course->thumbnail()->restore();
+            $thumbnail = $course->thumbnail()
+                ->withTrashed()
+                ->first();
+
+            if ($thumbnail) {
+                $thumbnail->restore();
             }
 
-            // restore lessons
-            foreach ($course->lessons()->withTrashed()->get() as $lesson) {
+            foreach (
+                $course->lessons()
+                    ->withTrashed()
+                    ->get() as $lesson
+            ) {
                 $lesson->restore();
             }
         });
 
-        /* ---------------- Soft Delete ---------------- */
+        /*
+         * Soft Delete / Force Delete protection.
+         */
         static::deleting(function ($course) {
-            if (!$course->isForceDeleting()) {
-                // soft delete translations
-                $course->translations()->delete();
 
-                // soft delete lessons
-                foreach ($course->lessons as $lesson) {
-                    $lesson->delete();
+            /*
+             * FORCE DELETE
+             *
+             * Never permanently delete a course
+             * that has enrollment history.
+             */
+            if ($course->isForceDeleting()) {
+
+                if ($course->enrollments()->exists()) {
+                    throw new RuntimeException(
+                        'This course cannot be permanently deleted because enrollment records exist. Preserve the course or resolve its records first.'
+                    );
                 }
 
-                // soft delete thumbnail
-                if ($course->thumbnail) {
-                    $course->thumbnail->delete();
-                }
+                // Allow force deletion to continue.
+                return;
+            }
+
+            /*
+             * SOFT DELETE
+             *
+             * Preserve the existing course lifecycle.
+             */
+            $course->translations()->delete();
+
+            foreach ($course->lessons as $lesson) {
+                $lesson->delete();
+            }
+
+            if ($course->thumbnail) {
+                $course->thumbnail->delete();
             }
         });
 
-        // 🔥 Automatically delete lesson, media and translation from storage when Course is deleted
+        /*
+         * FORCE DELETE RELATED CONTENT
+         *
+         * Executed only after the deleting event
+         * has passed enrollment protection.
+         */
         static::forceDeleted(function ($course) {
-            if ($course->isForceDeleting()) {
 
-                // delete translations permanently
-                $course->translations()->withTrashed()->forceDelete();
+            // Permanently delete translations.
+            $course->translations()
+                ->withTrashed()
+                ->forceDelete();
 
-                // delete thumbnail permanently
-                if ($course->thumbnail) {
-                    $course->thumbnail->forceDelete();
-                }
+            // Permanently delete thumbnail.
+            $thumbnail = $course->thumbnail()
+                ->withTrashed()
+                ->first();
 
-                // force delete lessons + their files
-                foreach ($course->lessons()->withTrashed()->get() as $lesson) {
-                    $lesson->forceDelete();
-                }
+            if ($thumbnail) {
+                $thumbnail->forceDelete();
+            }
 
+            // Permanently delete lessons and trigger
+            // their own Bunny CDN cleanup lifecycle.
+            foreach (
+                $course->lessons()
+                    ->withTrashed()
+                    ->get() as $lesson
+            ) {
+                $lesson->forceDelete();
             }
         });
     }
-    
-
 }

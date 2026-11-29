@@ -248,7 +248,7 @@ Route::middleware(['auth:sanctum'])->group(function () {
     
     // Show single course (with lessons)
     Route::get('view-course/{id}', [CourseController::class, 'viewCourse'])
-        ->middleware('role:student|teacher|moderator|admin|super_admin');
+        ->middleware('role:teacher|moderator|admin|super_admin');
     
     // Create course (teacher, moderator, admin, super_admin)
     Route::post('create-course', [CourseController::class, 'createCourse'])
@@ -287,43 +287,42 @@ use App\Http\Controllers\CourseModuleController;
 
 Route::middleware(['auth:sanctum'])->group(function () {
 
-Route::post('module', [CourseModuleController::class, 'createModule'])
-    ->middleware('role:teacher|moderator|admin|super_admin');
-Route::put('update-module/{id}', [CourseModuleController::class, 'updateModule'])
-    ->middleware('role:teacher|moderator|admin|super_admin');
-Route::delete('modules/bulk-delete',[CourseModuleController::class, 'bulkDeleteModules'])
-    ->middleware('role:teacher|moderator|admin|super_admin');
-Route::post('modules/bulk-restore',[CourseModuleController::class, 'bulkRestoreModules'])
-    ->middleware('role:teacher|moderator|admin|super_admin');
-Route::delete('modules/bulk-force-delete',[CourseModuleController::class, 'bulkForceDeleteModules'])
-    ->middleware('role:teacher|moderator|admin|super_admin');
+    Route::post('module', [CourseModuleController::class, 'createModule'])
+        ->middleware('role:teacher|moderator|admin|super_admin');
+    Route::put('update-module/{id}', [CourseModuleController::class, 'updateModule'])
+        ->middleware('role:teacher|moderator|admin|super_admin');
+    Route::delete('modules/bulk-delete',[CourseModuleController::class, 'bulkDeleteModules'])
+        ->middleware('role:teacher|moderator|admin|super_admin');
+    Route::post('modules/bulk-restore',[CourseModuleController::class, 'bulkRestoreModules'])
+        ->middleware('role:teacher|moderator|admin|super_admin');
+    Route::delete('modules/bulk-force-delete',[CourseModuleController::class, 'bulkForceDeleteModules'])
+        ->middleware('role:teacher|moderator|admin|super_admin');
 
-Route::delete('modules/{id}', [CourseModuleController::class, 'deleteModule'])
-    ->middleware('role:teacher|moderator|admin|super_admin');
-Route::get('course/{courseId}/modules', [CourseModuleController::class, 'listModules'])
-    ->middleware('role:teacher|moderator|admin|super_admin');
-Route::get('deleted-modules',[CourseModuleController::class, 'trashedModules'])
-    ->middleware('role:teacher|moderator|admin|super_admin');
-Route::post('restore-module/{id}',[CourseModuleController::class, 'restoreModule'])
-    ->middleware('role:teacher|moderator|admin|super_admin');
-Route::delete('force-delete-module/{id}',[CourseModuleController::class, 'forceDeleteModule'])
-    ->middleware('role:teacher|moderator|admin|super_admin');
-Route::post('modules/{id}/assign-lessons',[CourseModuleController::class, 'assignLessons'])
-    ->middleware('role:teacher|moderator|admin|super_admin');
-Route::post('modules/{id}/remove-lessons',[CourseModuleController::class, 'removeLessons'])
-    ->middleware('role:teacher|moderator|admin|super_admin');
+    Route::delete('modules/{id}', [CourseModuleController::class, 'deleteModule'])
+        ->middleware('role:teacher|moderator|admin|super_admin');
+    Route::get('course/{courseId}/modules', [CourseModuleController::class, 'listModules'])
+        ->middleware('role:teacher|moderator|admin|super_admin');
+    Route::get('deleted-modules',[CourseModuleController::class, 'trashedModules'])
+        ->middleware('role:teacher|moderator|admin|super_admin');
+    Route::post('restore-module/{id}',[CourseModuleController::class, 'restoreModule'])
+        ->middleware('role:teacher|moderator|admin|super_admin');
+    Route::delete('force-delete-module/{id}',[CourseModuleController::class, 'forceDeleteModule'])
+        ->middleware('role:teacher|moderator|admin|super_admin');
+    Route::post('modules/{id}/assign-lessons',[CourseModuleController::class, 'assignLessons'])
+        ->middleware('role:teacher|moderator|admin|super_admin');
+    Route::post('modules/{id}/remove-lessons',[CourseModuleController::class, 'removeLessons'])
+        ->middleware('role:teacher|moderator|admin|super_admin');
 
-    // Module reorder
-Route::post('course/{courseId}/modules/reorder',[CourseModuleController::class, 'reorderModules'])
-    ->middleware('role:teacher|moderator|admin|super_admin');
+        // Module reorder
+    Route::post('course/{courseId}/modules/reorder',[CourseModuleController::class, 'reorderModules'])
+        ->middleware('role:teacher|moderator|admin|super_admin');
 
-    // Lesson reorder
-Route::get('course/{courseId}/module/{moduleId}/lessons',[CourseModuleController::class,    'getModuleLessons'])
-    ->middleware('role:teacher|moderator|admin|super_admin');
-Route::post('course/{courseId}/module/{moduleId}/reorder-lessons',[CourseModuleController::class, 'reorderModuleLessons'])
-    ->middleware('role:teacher|moderator|admin|super_admin');
+        // Lesson reorder
+    Route::get('course/{courseId}/module/{moduleId}/lessons',[CourseModuleController::class,    'getModuleLessons'])
+        ->middleware('role:teacher|moderator|admin|super_admin');
+    Route::post('course/{courseId}/module/{moduleId}/reorder-lessons',[CourseModuleController::class, 'reorderModuleLessons'])
+        ->middleware('role:teacher|moderator|admin|super_admin');
 });
-
 
 
 
@@ -418,13 +417,13 @@ Route::middleware(['auth:sanctum'])->group(function () {
     Route::get(
         'course/{courseId}/lessons',
         [LessonController::class, 'lessonList']
-    )->middleware('role:student|teacher|moderator|admin|super_admin');
+    )->middleware('role:teacher|moderator|admin|super_admin');
 
 
     Route::get(
         'courses/{courseId}/view-lesson/{id}',
         [LessonController::class, 'viewLesson']
-    )->middleware('role:student|teacher|moderator|admin|super_admin');
+    )->middleware('role:teacher|moderator|admin|super_admin');
 
 
     Route::post(
@@ -436,6 +435,12 @@ Route::middleware(['auth:sanctum'])->group(function () {
     Route::put(
         'courses/{courseId}/update-lesson/{id}',
         [LessonController::class, 'updateLesson']
+    )->middleware('role:teacher|moderator|admin|super_admin');
+
+    
+    Route::patch(
+        'courses/{courseId}/lessons/bulk-status',
+        [LessonController::class, 'bulkUpdateLessonStatus']
     )->middleware('role:teacher|moderator|admin|super_admin');
 
 
@@ -552,10 +557,59 @@ Route::middleware(['auth:sanctum'])->group(function () {
 
 });
 
+// ===================================================================================================
+//                               Student Course Enrollment Routes
+// ===================================================================================================
 
-// ===================================================================================================
+use App\Http\Controllers\Student\StudentEnrollmentController;
+use App\Http\Controllers\Student\StudentCourseController;
+use App\Http\Controllers\Student\StudentLessonController;
+use App\Http\Controllers\Student\StudentMaterialController;
+
+// Student Protected Routes
+Route::middleware(['auth:sanctum', 'role:student']) ->group(function () {
+
+    // Free Enrollment
+    Route::post('courses/{courseId}/enroll',[StudentEnrollmentController::class, 'enrollFreeCourse']);
+
+    // My enrolled courses
+    Route::get('my-course-list',[StudentEnrollmentController::class, 'myCourses']);
+
+    // Student course details and full curriculum
+    Route::get('my-course-list/{courseId}',[StudentCourseController::class, 'show']);
+
+});
+
+// Public Routes for Free Lessons 
+        
+// Get Lesson
+Route::get('student/courses/{courseId}/lessons/{lessonId}',[StudentLessonController::class, 'show']);
+
+// Play lesson
+Route::get('student/courses/{courseId}/lessons/{lessonId}/play',[StudentLessonController::class, 'play']);
+
+// List or fetch materials
+Route::get('student/courses/{courseId}/lessons/{lessonId}/materials',
+    [StudentMaterialController::class, 'index']
+);
+
+
+// View Materials
+Route::get('student/courses/{courseId}/lessons/{lessonId}/materials/{materialId}/view',
+    [StudentMaterialController::class, 'viewFile']
+);
+
+// Download as an attachment
+Route::get(
+    'student/courses/{courseId}/lessons/{lessonId}/materials/{materialId}/download',
+    [StudentMaterialController::class, 'downloadFile']
+);
+
+
+// ============================================================================================ ===
 //                                      FAQ Routes
-// ===================================================================================================
+// ===============================================================================================
+
 use App\Http\Controllers\FaqController;
 
 // Public Route

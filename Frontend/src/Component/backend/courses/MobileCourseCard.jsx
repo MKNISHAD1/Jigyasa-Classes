@@ -73,7 +73,8 @@ const MobileCourseCard = ({
                 <div className="course-mobile-body-right">
 
                     <div className=" text-dark course-mobile-price">
-                       {  course.price ? `₹ ${course.price}` : "Free"  }
+                       {/* {  course.price ? `₹ ${course.price}` : "Free"  } */}
+                       {Number(course.price) === 0 ? 'Free' : `₹ ${course.price}`}
                     </div>
 
                     <div className="course-status">

@@ -6,7 +6,7 @@ import { AuthContext } from "../context/Auth";
 import { Link, useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import { faA, faAngleRight, faArrowLeft, faBook, faChartSimple, faFileEdit, faFlag, faFolderClosed, faFolderTree, faGlobe, faIndianRupee, faPlus, faStar, faTrash, faUpload, faUserTie } from "@fortawesome/free-solid-svg-icons";
+import { faA, faAngleRight, faArrowLeft, faBook, faChartSimple, faDiagramProject, faFileEdit, faFlag, faFolderClosed, faFolderTree, faGlobe, faIndianRupee, faPlus, faStar, faTrash, faUpload, faUserTie } from "@fortawesome/free-solid-svg-icons";
 import { COURSE_ROUTES, DASHBOARD_ROUTES } from "../../../constants/nevigation/routes";
 import { availabilityValidator } from "../../../utilities/validators";
 
@@ -413,6 +413,105 @@ const CreateCourse = () => {
 
         </div>
 
+        {/* Highlights */}
+        <label className="form-label mb-3">
+          <FontAwesomeIcon icon={faStar} className="icon" />
+            Course Highlights
+        </label>
+        <div className="box mb-4" style={{
+          backgroundColor:'#ebf1f5',
+          padding:'15px',
+          borderRadius:'10px'
+        }}>
+          <div className="mb-4">
+
+            {highlights.map(
+              (highlight, index) => (
+
+              <div
+                className="row mb-2"
+                key={index}
+              >
+                {/* Enter Highlight  */}
+                <div className="col-md-11">
+                    <div className="row">
+                      <div className="col-md-6">
+                        <input
+                          type="text"
+                          className="form-control"
+                          placeholder="Highlight (English)"
+                          value={highlight.en}
+                          disabled={loading}
+                          onChange={(e) =>
+                            updateHighlight(
+                              index,
+                              "en",
+                              e.target.value
+                            )
+                          }
+                        />
+                    </div>
+
+                    <div className="col-md-6">
+
+                      <input
+                        type="text"
+                        className="form-control"
+                        placeholder="Highlight (Hindi)"
+                        value={highlight.hi}
+                        disabled={loading}
+                        onChange={(e) =>
+                          updateHighlight(
+                            index,
+                            "hi",
+                            e.target.value
+                          )
+                        }
+                      />
+                    </div>
+                  </div>
+
+                </div>
+
+                {/* Remove Hightlight */}
+                {highlights.length > 1 && (
+                  <div className="col-md-1">
+
+                    <button
+                      type="button"
+                      className="btn btn-light"
+                      onClick={() =>
+                        removeHighlight(index)
+                      }
+                    >
+                      <FontAwesomeIcon icon={faTrash} className=" text-danger" />
+                    </button>
+
+                  </div>
+                )}
+              </div>
+
+
+            ))}
+
+            {/* Add Highlights */}
+            <button
+              type="button"
+              className="btn w-100 mt-3"
+              style={{
+                borderRadius:'5px',
+                border:'2px dashed #1363b8'
+              }}
+              onClick={addHighlight}
+            >
+              <small className="text-primary fw-bold">
+                <FontAwesomeIcon icon={faPlus}  /> Add Highlights
+              </small>
+            </button>
+
+          </div>
+        </div>
+
         {/* Category & Subcategory */}        
         <div className="row">
           {/* Category */}
@@ -568,106 +667,6 @@ const CreateCourse = () => {
           </div>
         </div>
 
-
-        {/* Highlights */}
-        <label className="form-label mb-3">
-          <FontAwesomeIcon icon={faStar} className="icon" />
-            Course Highlights
-        </label>
-        <div className="box mb-4" style={{
-          backgroundColor:'#ebf1f5',
-          padding:'15px',
-          borderRadius:'10px'
-        }}>
-          <div className="mb-4">
-
-            {highlights.map(
-              (highlight, index) => (
-
-              <div
-                className="row mb-2"
-                key={index}
-              >
-                {/* Enter Highlight  */}
-                <div className="col-md-11">
-                    <div className="row">
-                      <div className="col-md-6">
-                        <input
-                          type="text"
-                          className="form-control"
-                          placeholder="Highlight (English)"
-                          value={highlight.en}
-                          disabled={loading}
-                          onChange={(e) =>
-                            updateHighlight(
-                              index,
-                              "en",
-                              e.target.value
-                            )
-                          }
-                        />
-                    </div>
-
-                    <div className="col-md-6">
-
-                      <input
-                        type="text"
-                        className="form-control"
-                        placeholder="Highlight (Hindi)"
-                        value={highlight.hi}
-                        disabled={loading}
-                        onChange={(e) =>
-                          updateHighlight(
-                            index,
-                            "hi",
-                            e.target.value
-                          )
-                        }
-                      />
-                    </div>
-                  </div>
-
-                </div>
-
-                {/* Remove Hightlight */}
-                {highlights.length > 1 && (
-                  <div className="col-md-1">
-
-                    <button
-                      type="button"
-                      className="btn btn-light"
-                      onClick={() =>
-                        removeHighlight(index)
-                      }
-                    >
-                      <FontAwesomeIcon icon={faTrash} className=" text-danger" />
-                    </button>
-
-                  </div>
-                )}
-              </div>
-
-
-            ))}
-
-            {/* Add Highlights */}
-            <button
-              type="button"
-              className="btn w-100 mt-3"
-              style={{
-                borderRadius:'5px',
-                border:'2px dashed #1363b8'
-              }}
-              onClick={addHighlight}
-            >
-              <small className="text-primary fw-bold">
-                <FontAwesomeIcon icon={faPlus}  /> Add Highlights
-              </small>
-            </button>
-
-          </div>
-        </div>
-
         {/* Teacher */}
 
         {hasAnyRole(["moderator","admin","super_admin"]) 
@@ -704,17 +703,21 @@ const CreateCourse = () => {
           <div className="col-md-6 mb-4">
             <label className="form-label">
               <FontAwesomeIcon icon={faIndianRupee} className="icon" />
-              Price (Optional)</label>
+              Price  <b className="text-danger">*</b></label>
             <input
-              {...register("price")}
+              {...register("price", { required: "For free courses, enter 0. For paid courses, enter the amount you want to charge."})}
+
               type="number"
               min={0}
               max={999999}
               step={1}
               disabled={loading}
-              className="form-control"
-              placeholder="leave empty for free course"
+              className={`form-control ${errors.price && "is-invalid"}`}
+              placeholder="Enter 0 for free course"
             />
+              {errors.price && (
+                <p className="invalid-feedback">{errors.price.message}</p>
+              )}
           </div>
 
           {/* Status */}
@@ -737,38 +740,73 @@ const CreateCourse = () => {
 
         </div>
 
-        {/* Thumbnail */}
-        <div className="mb-4">
-          <label className="form-label"> 
-            <FontAwesomeIcon icon={faUpload} className="icon" />
-            Upload Thumbnail</label>
-          <input
-            {...register("thumbnail")}
-            id="thumbnail-input"
-            type="file"
-            disabled={loading}
-            className="form-control"
-            accept="image/*"
-          />
-          <small className="text-muted">Allowed Formate : JPG, PNG, JPEG (Max Size : 2 MB)</small>
+        {/* Thumbnail and Course Type*/}
+        <div className="row">
+          <div className="col-md-6 mb-4">
+            <label className="form-label"> 
+              <FontAwesomeIcon icon={faUpload} className="icon" />
+              Upload Thumbnail</label>
+            <input
+              {...register("thumbnail")}
+              id="thumbnail-input"
+              type="file"
+              disabled={loading}
+              className="form-control"
+              accept="image/*"
+            />
+            <small className="text-muted">Allowed Formate : JPG, PNG, JPEG (Max Size : 2 MB)</small>
 
-          {thumbnailPreview && (
-            <div className="mt-3 text-center">
-              <img
-                src={thumbnailPreview}
-                alt="Thumbnail preview"
-                style={{ maxHeight: "200px", borderRadius: "10px" }}
-              /> <br />
+            {thumbnailPreview && (
+              <div className="mt-3 text-center">
+                <img
+                  src={thumbnailPreview}
+                  alt="Thumbnail preview"
+                  style={{ maxHeight: "200px", borderRadius: "10px" }}
+                /> <br />
 
-              <button
-                type="button"
-                className="btn btn-sm btn-danger mt-2"
-                onClick={removeThumbnail}
+                <button
+                  type="button"
+                  className="btn btn-sm btn-danger mt-2"
+                  onClick={removeThumbnail}
+                >
+                  <FontAwesomeIcon icon={faTrash}/> Remove Thumbnail
+                </button>
+              </div>
+            )}
+          </div>
+          <div className="col-md-6 mb-4">
+            <label className="form-label">
+              <FontAwesomeIcon icon={faDiagramProject} className="icon" />
+
+                Course Formate <b className="text-danger">*</b>
+            </label>
+
+              <select
+                {...register("course_formate", {
+                  required: "Course Formate is required"
+                })}
+                disabled={loading}
+                className={`form-control ${
+                  errors.course_formate && "is-invalid"
+                }`}
               >
-                <FontAwesomeIcon icon={faTrash}/> Remove Thumbnail
-              </button>
-            </div>
-          )}
+
+                <option value="Crash Course">
+                  Crash Course
+                </option>
+
+                <option value="Full-Time Course">
+                  Full-Time Course
+                </option>
+
+              </select>
+
+              {errors.course_formate && (
+                <p className="invalid-feedback">
+                  {errors.course_formate.message}
+                </p>
+              )}
+          </div>
         </div>
 
         {/* Submit */}

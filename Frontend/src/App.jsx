@@ -59,6 +59,11 @@ import TeacherDashboard from "./Component/Frontend/DashboardUi/Role Dashboard/Te
 import AdminModeratorDashboard from "./Component/Frontend/DashboardUi/Role Dashboard/AdminModeratorDashboard";
 import SuperAdminDashboard from "./Component/Frontend/DashboardUi/Role Dashboard/SuperAdminDashboard";
 import StudentDashboard from "./Component/Frontend/DashboardUi/Role Dashboard/StudentDashboard";
+import FreeCourseEnrollStep1 from "./Component/Frontend/Ui for Frontend/FreeCourseEnrollStep1";
+import FreeCourseEnrollStep2 from "./Component/Frontend/Ui for Frontend/FreeCourseEnrollStep2";
+import FreeCourseEnrollStep3 from "./Component/Frontend/Ui for Frontend/FreeCourseEnrollStep3";
+import MyCourseStudent from "./Component/backend/student/MyCourseStudent";
+import LessonPlayer from "./Component/backend/student/LessonPlayer";
 
 
 
@@ -117,9 +122,41 @@ function App() {
                 {/* <Route path="/CourseView/:id/:title" element={<ViewCourseUi />}/> */}
                 <Route path={PUBLIC_ROUTES.Course_Teacher_Profile} element={<TeacherProfileVIewUI />}/>
                 {/* <Route path="/Teacher-Profile-View/:id" element={<ViewCourseUi />}/> */}
+                
+                {/* Free Lesson Enroll Step 1 */}
+                <Route path={PUBLIC_ROUTES.FREE_CHECKOUT_1} 
+                  allowedRoles={ROLE_GROUPS.ALL_AUTH_USERS}
+                    element={
+                    <RequireAuth>
+                      <FreeCourseEnrollStep1 />
+                    </RequireAuth>
+                    }/>
+                
+                {/* Free Lesson Enroll Step 2 */}
+                <Route path={PUBLIC_ROUTES.FREE_CHECKOUT_2} 
+                  allowedRoles={ROLE_GROUPS.ALL_AUTH_USERS}
+                  element={
+                    <RequireAuth>
+                      <FreeCourseEnrollStep2 />
+                    </RequireAuth>
+                    }/>
+
+                {/* Free Lesson Enroll Step 3 */}
+                <Route path={PUBLIC_ROUTES.FREE_CHECKOUT_3}
+                  allowedRoles={ROLE_GROUPS.ALL_AUTH_USERS} 
+                  element={
+                    <RequireAuth>
+                      <FreeCourseEnrollStep3 />
+                    </RequireAuth>
+                    }/>
+
+                {/* Lesson Player */}
+                <Route path={PUBLIC_ROUTES.LESSSON_PLAYER}
+                  element={<LessonPlayer />}
+                />
 
 
-        {/* Authentication */}
+               {/* Authentication */}
 
                 <Route path={AUTH_ROUTES.REGISTER} element={<Registration handleLogin={login} />} />
                 {/* <Route path="/register" element={<Registration handleLogin={login} />} /> */}
@@ -138,14 +175,14 @@ function App() {
                 <Route path={UTILITY_ROUTES.VIDEO_TEST} element={<Videotest />} />
                 {/* <Route path="/videoplay" element={<Videotest />} /> */}
 
-                {/* Dashboard Pages  */}
-                <Route
-                element={
-                    <RequireAuth>
-                        <DashboardLayout />
-                    </RequireAuth>
-                }
-            >
+          {/* Dashboard Pages  */}
+          <Route
+            element={
+              <RequireAuth>
+                  <DashboardLayout />
+              </RequireAuth>
+            }
+          >
                 {/*Teacher Dashboard */}
                 {/* <Route path={DASHBOARD_ROUTES.DASHBOARD}
                   element={
@@ -209,6 +246,15 @@ function App() {
                     element={
                       <RequireAuth>
                         <Changepassword />
+                      </RequireAuth>
+                    }
+                  />
+
+                  {/* for student my course page  */}
+                  <Route path={COURSE_ROUTES.MY_COURSE_LIST}
+                    element={
+                      <RequireAuth allowedRoles={ROLE_GROUPS.STUDENT_ACCESS}>
+                        <MyCourseStudent />
                       </RequireAuth>
                     }
                   />

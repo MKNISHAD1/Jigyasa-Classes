@@ -134,26 +134,65 @@ class Lesson extends Model
         );
     }
 
+    // public function generateBunnySignedUrl($path)
+    // {
+    //     $pullZoneUrl = rtrim(env('BUNNY_PULLZONE_URL'), '/');
+    //     $securityKey = env('BUNNY_SIGNING_KEY');
+    //     $expiryTime = time() + env('BUNNY_TOKEN_EXPIRY', 600);
+
+    //     // Must include leading slash
+    //     $path = '/' . ltrim($path, '/');
+
+    //     // Build hash base
+    //     $hashableBase = $securityKey . $path . $expiryTime;
+
+    //     // MD5 → Base64 → URL-safe
+    //     $token = md5($hashableBase, true);
+    //     $token = base64_encode($token);
+    //     $token = strtr($token, '+/', '-_');
+    //     $token = str_replace('=', '', $token);
+
+    //     return "{$pullZoneUrl}{$path}?token={$token}&expires={$expiryTime}";
+    // }
+
     public function generateBunnySignedUrl($path)
-    {
-        $pullZoneUrl = rtrim(env('BUNNY_PULLZONE_URL'), '/');
-        $securityKey = env('BUNNY_SIGNING_KEY');
-        $expiryTime = time() + env('BUNNY_TOKEN_EXPIRY', 600);
+{
+    $pullZoneUrl = rtrim(env('BUNNY_PULLZONE_URL'), '/');
+    $securityKey = env('BUNNY_SIGNING_KEY');
 
-        // Must include leading slash
-        $path = '/' . ltrim($path, '/');
+    $expires = time() + (int) env('BUNNY_TOKEN_EXPIRY', 180);
 
-        // Build hash base
-        $hashableBase = $securityKey . $path . $expiryTime;
-
-        // MD5 → Base64 → URL-safe
-        $token = md5($hashableBase, true);
-        $token = base64_encode($token);
-        $token = strtr($token, '+/', '-_');
-        $token = str_replace('=', '', $token);
-
-        return "{$pullZoneUrl}{$path}?token={$token}&expires={$expiryTime}";
+    // Accept a full CDN URL or a relative path.
+    if (filter_var($path, FILTER_VALIDATE_URL)) {
+        $path = parse_url($path, PHP_URL_PATH);
     }
+
+    $path = '/' . ltrim($path, '/');
+
+    // Directory containing playlist and HLS segments.
+    $tokenPath = rtrim(dirname($path), '/') . '/';
+
+    $parameterData = 'token_path=' . $tokenPath;
+
+    $hashableBase =
+        $securityKey .
+        $tokenPath .
+        $expires .
+        $parameterData;
+
+    $token = base64_encode(
+        hash('sha256', $hashableBase, true)
+    );
+
+    $token = strtr($token, '+/', '-_');
+    $token = rtrim($token, '=');
+
+    return $pullZoneUrl .
+        '/bcdn_token=' . $token .
+        '&expires=' . $expires .
+        '&token_path=' . rawurlencode($tokenPath) .
+        $path;
+}
 
     public function refreshSignedUrl()
     {

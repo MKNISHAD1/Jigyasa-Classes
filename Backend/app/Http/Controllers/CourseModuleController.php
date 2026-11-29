@@ -693,7 +693,7 @@ class CourseModuleController extends Controller
         ]);
     }
 
-    // get lessons insiide module list 
+    // get lessons inside module list 
     public function getModuleLessons($courseId, $moduleId)
     {
         $lessons = Lesson::where('course_id', $courseId)
@@ -714,6 +714,8 @@ class CourseModuleController extends Controller
                     ],
 
                     'order' => $lesson->order,
+
+                    'is_free_preview' => $lesson->is_free_preview,
                 ];
             }),
         ]);

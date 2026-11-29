@@ -17,6 +17,10 @@ export const ROLE_GROUPS = {
     ROLES.MODERATOR,
   ],
 
+  STUDENT_ACCESS:  [
+    ROLES.STUDENT
+  ],
+
   COURSE_ACCESS: [
     ROLES.SUPER_ADMIN,
     ROLES.ADMIN,

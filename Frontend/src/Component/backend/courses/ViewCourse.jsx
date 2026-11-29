@@ -4,7 +4,7 @@ import { apiUrl, token } from "../../Common/http";
 import { toast } from "react-toastify";
 import { useTranslation } from "react-i18next";
 import LessonTable from "../Lessons/LessonTable";
-import { faAngleLeft, faAngleRight, faArrowLeft, faArrowRight, faBarChart, faCalendar, faCalendarDay, faChartSimple, faCheck, faCheckCircle, faCircleMinus, faCirclePlay, faClock, faClockRotateLeft, faFileAlt, faFileLines, faFlag, faFolderClosed, faFolderTree, faIndianRupeeSign, faLanguage, faPen, faPlayCircle, faSitemap, faStar, faUsers, faUserTie } from "@fortawesome/free-solid-svg-icons";
+import { faAngleLeft, faAngleRight, faArrowLeft, faArrowRight, faBarChart, faCalendar, faCalendarDay, faChartSimple, faCheck, faCheckCircle, faCircleCheck, faCircleMinus, faCirclePlay, faClock, faClockRotateLeft, faFileAlt, faFileLines, faFlag, faFolderClosed, faFolderTree, faIndianRupeeSign, faLanguage, faPen, faPlayCircle, faSackDollar, faSitemap, faStar, faUsers, faUserTie } from "@fortawesome/free-solid-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { COURSE_ROUTES, DASHBOARD_ROUTES } from "../../../constants/nevigation/routes";
 import { FaUserTie } from "react-icons/fa";
@@ -113,34 +113,6 @@ const CourseView = () => {
 
     };  
 
-  // formate currency
-
-const formatCurrency = (amount) => {
-  if (amount === null || amount === undefined || amount === "") {
-    return "Free";
-  }
-
-  return new Intl.NumberFormat("en-IN", {
-    style: "currency",
-    currency: "INR",
-    minimumFractionDigits: 2,
-  }).format(Number(amount));
-};
-
-
-
-  //Price Section Logic
-  const price = Number(course?.price || 0);
-
-  // Discount between 20% and 30%
-  const discount = price
-    ? (20 + (course.id % 3) * 5) // 20,25,30
-    : 0;
- 
-  // Original Price
-  const originalPrice = price
-    ? Math.round(price / (1 - discount / 100))
-    : 0;
 
   useEffect(() => {
     fetchCourse();
@@ -229,7 +201,8 @@ if (!course) return <p className="text-center my-5">Course not found!</p>;
               <span
                 className="badge course-status mx-4 badge-verified text-success"
               >
-                <b>₹ {course.price}</b>
+                <b>{Number(course.price) === 0 ? 'Free' : `₹ ${course.price}`}</b>
+                
               </span>
 
               {/* Overview stat */}
@@ -542,7 +515,7 @@ if (!course) return <p className="text-center my-5">Course not found!</p>;
               <span>Price</span>
             </div>
             <span className="separator">:</span>
-            <span className="value">{formatCurrency(course.price)}</span>
+            <span className="value">{Number(course.price) === 0 ? 'Free' : `₹ ${course.price}`}</span>
           </div>
 
           <div className="overview-item">
@@ -661,7 +634,7 @@ if (!course) return <p className="text-center my-5">Course not found!</p>;
                                 {lesson.title?.[i18n.language] ||
                                   lesson.title?.en}
 
-                              </span>
+                              </span> 
 
                               <span
                                 className={`badge course-status ${
@@ -670,9 +643,19 @@ if (!course) return <p className="text-center my-5">Course not found!</p>;
                                     : "badge-draft"
                                 }`}
                               >
-                                {lesson.status}
+                                {lesson.status} 
+                                
                               </span>
 
+                              <span>
+                                {
+                                lesson.is_free_preview ?  (
+                                    <><span className="fw-semibold text-success"><FontAwesomeIcon icon={faCircleCheck} className="mx-1"/>Free</span> </>
+                                  ) : (
+                                    <><span className="fw-semibold"><FontAwesomeIcon icon={faSackDollar} className="mx-1"/>Paid</span></>
+                                  )}
+                              </span>
+                              
                             </li>
 
                           ))}

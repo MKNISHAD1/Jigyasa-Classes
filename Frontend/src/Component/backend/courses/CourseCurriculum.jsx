@@ -5,17 +5,23 @@ import {
   faPlayCircle,
   faClock,
   faChevronRight,
+  faFileAlt,
+  faLock,
 } from "@fortawesome/free-solid-svg-icons";
 import { useTranslation } from 'react-i18next';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { PUBLIC_ROUTES } from '../../../constants/nevigation/routes';
 
 const CourseCurriculum = ({ modules = [], lessonsCount = 0, course }) => {
 
   const { t, i18n } = useTranslation("viewcoursepage");
   const { t:commonT } = useTranslation("common");
+  const navigate = useNavigate();
+  const location = useLocation();
 
-  // only Module with lessons
+  // oshow modules containing published lessons
   const visibleModules = modules.filter(
-    module => module.lessons && module.lessons.length > 0
+    module => Number(module.lessons_count || 0) > 0
   );
 
   // Module open and  close 
@@ -63,6 +69,7 @@ const formatLessonDuration = (seconds) => {
     return `${minutes}:${String(remainingSeconds).padStart(2, "0")}`;
 };
 
+
   
 
   return (
@@ -75,7 +82,7 @@ const formatLessonDuration = (seconds) => {
             <h4> {t("curriculum.title")} <span>{t("curriculum.heading")} </span></h4>
 
               <p>
-                  {visibleModules.length} {t("curriculum.module")} • {lessonsCount} {t("hero.lessons")} • {formatDuration(course.total_duration)}
+                  {visibleModules.length} {t("curriculum.module")} • {lessonsCount} {t("hero.lessons")} • {formatDuration(course?.total_duration)}
               </p>
 
           </div>
@@ -83,10 +90,11 @@ const formatLessonDuration = (seconds) => {
         <button
             className="Expand_Button"
             onClick={toggleExpandAll}
+            disabled={visibleModules.length===0}
         >
 
             {
-                activeKeys.length === visibleModules.length
+                activeKeys.length === visibleModules.length  && visibleModules.length > 0
                 ? `${t("curriculum.closeAll")}`
                 : `${t("curriculum.expandAll")}`
             }
@@ -100,13 +108,16 @@ const formatLessonDuration = (seconds) => {
       <Accordion
         alwaysOpen
         activeKey={activeKeys}
-        onSelect={setActiveKeys}
+        onSelect={(keys) => setActiveKeys(keys || [])}
       >
 
-        {visibleModules.map((module,index)=>{
-          const moduleDuration = module.lessons.reduce(
-              (total, lesson) => total + Number(lesson.duration || 0),
-              0
+        {visibleModules.map((module,index) => {
+          const moduleLessons = module.lessons || [] ;
+          const moduleDuration = Number(module.total_duration || 0);
+
+          //  Published lessons minus public free-preview lessons 
+          const lockedLessonsCount = Math.max(
+            0,Number(module.lessons_count || 0) - module.lessons.length
           );
 
           return (
@@ -130,7 +141,7 @@ const formatLessonDuration = (seconds) => {
                             <span className='Title'>Module {index+1} : {module.title?.[i18n.language] || module.title?.en}</span>
 
                             <small className="Lesson_Count">
-                                {module.lessons.length} {t("hero.lessons")} • {formatDuration(moduleDuration)}
+                              {module.lessons_count} {t("hero.lessons")} • {formatDuration(moduleDuration)}
                             </small>
 
                           </div>
@@ -142,58 +153,92 @@ const formatLessonDuration = (seconds) => {
 
                   </Accordion.Header>
 
-                  <Accordion.Body>
-                  {
-                    module.lessons.length > 0 ? (
-                      module.lessons.map((lesson,idx)=>(
+              <Accordion.Body>
 
-                        <div
-                          className="Lesson_Item"
-                          key={lesson.id || idx}
-                        >
+                {/* Free-preview lessons */}
+                {moduleLessons.map((lesson, idx) => (
 
-                          <div className="Lesson_Left_Part">
+                  <Link
+                    key={lesson.id}
+                     to={PUBLIC_ROUTES.LESSSON_PLAYER
+                         .replace(":courseId", String(course.id))
+                         .replace(":lessonId", String(lesson.id))}
+                     state={{
+                         returnTo: `/courseview/${course.id}/${course.title?.en}`,
+                     }}  
+                 >
+                    <div
+                      className="Lesson_Item"
+                      key={lesson.id || idx}
+                    >
+                        <div className="Lesson_Left_Part">
 
-                              <div className="Lesson_Icon">
-                                  <FontAwesomeIcon icon={faPlayCircle}/>
-                              </div>
-
-                              <div className="Lesson_Content">
-
-                                  <strong>
-                                      {lesson.title?.[i18n.language] || lesson.title?.en||"Untitled Lesson"}
-                                  </strong>
-
-                                  <small>
-
-                                      Preview Available
-
-                                  </small>
-
-                              </div>
-
+                          <div className="Lesson_Icon">
+                            <FontAwesomeIcon icon={faPlayCircle} />
                           </div>
 
-                          <div className="Lesson_Right_Part">
+                          <div className="Lesson_Content">
 
-                            <span className="Lesson_Duration">
-                                <FontAwesomeIcon icon={faClock}/>
-                                {formatLessonDuration(lesson.duration)}
-                            </span>
+    
+                            <strong className="text-dark">
+                                {lesson.title?.[i18n.language] ||
+                                    lesson.title?.en ||
+                                    "Untitled Lesson"}
+                            </strong>
+
+
+                            <small>
+                              Free Preview Available
+                            </small>
 
                           </div>
 
                         </div>
 
-                      ))):(
-                        <>
-                        <small className='text-success'>
-                          No Lesson added  yet, Pleasse check after some time.
-                        </small>
-                        </>
-                      )}
+                      <div className="Lesson_Right_Part">
 
-                  </Accordion.Body>
+                        <span className="Lesson_Duration">
+                          <FontAwesomeIcon icon={faClock} />
+                          {formatLessonDuration(lesson.duration)}
+                        </span>
+
+                      </div>
+
+                    </div>
+                  </Link>
+
+                ))}
+
+                {/* Locked lessons indicator */}
+                {lockedLessonsCount > 0 && (
+
+                  <div className="Lesson_Item Locked_Lesson">
+
+                    <div className="Lesson_Left_Part">
+
+                      <div className="Lesson_Icon">
+                        <FontAwesomeIcon icon={faLock} />
+                      </div>
+
+                      <div className="Lesson_Content">
+
+                        <strong>
+                          {lockedLessonsCount} Locked Lessons
+                        </strong>
+
+                        <small>
+                          Enroll to access the complete curriculum and lesson materials
+                        </small>
+
+                      </div>
+
+                    </div>
+
+                  </div>
+
+                )}
+
+              </Accordion.Body>
 
                 </Accordion.Item>
           );

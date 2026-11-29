@@ -139,9 +139,7 @@ const CourseCardUi = ({ course }) => {
 
                     <span className="Price">
 
-                        {course.price
-                            ? `₹ ${course.price}`
-                            : "Free"}
+                        {Number(course.price) === 0 ? 'Free' : `₹ ${course.price}`}
 
                     </span>
 

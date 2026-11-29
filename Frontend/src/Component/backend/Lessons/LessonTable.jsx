@@ -110,17 +110,7 @@ const LessonTable = ({ lessons = [], courseId, onLessonDeleted, reloadLessons}) 
       selector: (row) => row.description?.[i18n.language] || row.description?.en || "-",
       wrap: true,
     },
-    // {
-    //   name: "Video",
-    //   cell: (row) =>
-    //     row.video_url ? (
-    //       <a href={row.video_url} target="_blank" rel="noreferrer" className="text-blue-500">
-    //         View
-    //       </a>
-    //     ) : (
-    //       <span className="text-gray-400">No video</span>
-    //     ),
-    // },
+
     {
       name: "Materials",
       cell: (row) =>

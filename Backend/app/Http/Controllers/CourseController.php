@@ -105,72 +105,131 @@ class CourseController extends Controller
     */
     public function publicCourseView($id)
     {
-        $course = Course::with([
-            'lessons.module',
-            'thumbnail',
-            'teacher',
-            'category',
+        $publishedLesson = function ($query) {
+            $query->published();
+        };
+
+        $course = Course::where('status', 'published')
+            ->where('is_archived', false)
+            ->with([
+                'thumbnail',
+                'teacher',
+                'category',
+                'subcategory',
+
+                'modules' => function ($query) {
+                    $query->withCount([
+                        'lessons as published_lessons_count' => function ($lessonQuery) {
+                            $lessonQuery->published();
+                        }
+                    ])->withSum([
+                        'lessons as published_lessons_duration' => function ($lessonQuery) {
+                            $lessonQuery->published();
+                        }
+                    ], 'duration')->with([
+                        'lessons' => function ($lessonQuery) {
+                            $lessonQuery->published()
+                                ->where('is_free_preview', true)
+                                ->orderBy('order');
+                        }
+                    ]);
+                }
+            ])
+            ->withCount([
+                'lessons' => function ($query) {
+                    $query->published();
+                }
+            ])
+            ->withSum([
+                'lessons as total_duration' => function ($query) {
+                    $query->published();
+                }
+            ], 'duration')
+            ->findOrFail($id);
+
+        
+            // Similar courses
+        $similarCourses = Course::query()
+            ->where('status', 'published')
+            ->where('is_archived', false)
+            ->where('id', '!=', $course->id)
+            ->where(function ($query) use ($course) {
+                if ($course->subcategory_id) {
+                    $query->where('subcategory_id', $course->subcategory_id);
+                } else {
+                    $query->where('category_id', $course->category_id);
+                }
+            })
+            ->with([
+                'thumbnail',
+                'teacher',
+                'category',
+                'subcategory',
+            ])
+            ->withCount([
+                'lessons' => $publishedLesson,
+            ])
+            ->inRandomOrder()
+            ->take(4)
+            ->get();
+
+        // Format public course information.
+        $courseData = $this->formatCourse($course, [
+            'description',
+            'highlights',
+            'language',
+            'difficulty_level',
             'subcategory',
-            'modules.lessons',
-        ])
-        ->withCount('lessons')
-        ->withSum('lessons as total_duration', 'duration')
-        ->findOrFail($id);
+        ]);
 
-        // SIMILAR COURSES
+        // Public curriculum: module titles and free-preview lesson titles only.
+        $courseData['modules'] = $course->modules->map(function ($module) {
 
-        $similarCourses = Course::with([
-            'thumbnail',
-            'teacher',
-            'category',
-            'subcategory',
-        ])
-        ->withCount('lessons')
-        ->where('status', 'published')
-        ->where('id', '!=', $course->id)
-        ->where(function ($q) use ($course) {
-            if ($course->subcategory_id) {
-                $q->where('subcategory_id', $course->subcategory_id);
-            } else {
-                $q->where('category_id', $course->category_id);
-            }
-        })
-        ->inRandomOrder()
-        ->take(4)
-        ->get();
+            return [
+                'id' => $module->id,
 
-        if (!$course) {
-            return response()->json([
-                'status' => false,
-                'message' => 'Course not found'
-            ], 404);
-        }
+                'title' => [
+                    'en' => $module->title,
+                    'hi' => $module->translateField('title', 'hi')
+                        ?? $module->title,
+                ],
+
+                'order' => $module->order,
+
+                'lessons_count' => $module->published_lessons_count,
+
+                'total_duration' => $module->published_lessons_duration ?? 0,
+
+                'lessons' => $module->lessons->map(function ($lesson) {
+
+                    return [
+                        'id' => $lesson->id,
+
+                        'title' => [
+                            'en' => $lesson->title,
+                            'hi' => $lesson->translateField('title', 'hi')
+                                ?? $lesson->title,
+                        ],
+
+                        'duration' => $lesson->duration,
+                        'order' => $lesson->order,
+                        'is_free_preview' => true,
+                        'has_materials'  => $lesson->materials->isNotEmpty(),
+                    ];
+                })->values(),
+            ];
+        })->values();
 
         return response()->json([
             'status' => true,
 
-            'course' => $this->formatCourse($course, [
-                'description',
-                'highlights',
-                'language',
-                'difficulty_level',
-                'status',
-                'published_at',
-                'creator',
-                'subcategory',
-                'created_at',
-                'updated_at',
-                'modules',
-                'lessons',
-            ]),
+            'course' => $courseData,
 
             'similar_courses' => $similarCourses->map(function ($item) {
-
                 return $this->formatCourse($item, [
                     'subcategory',
                 ]);
-
-            }),
+            })->values(),
         ]);
     }
 
@@ -241,6 +300,7 @@ class CourseController extends Controller
             'description_hi'   => 'nullable|string',
 
             'language' => 'required|in:Hindi,English,Both',
+            'course_formate' => 'required|in:Crash Course,Full-Time Course',
             'difficulty_level' => 'required|in:Beginner,Intermediate,Advanced,All Levels',
 
             'highlights' => 'nullable|array',
@@ -251,7 +311,7 @@ class CourseController extends Controller
 
             'category_id'   => 'required|exists:categories,id',
             'subcategory_id'=> 'nullable|exists:subcategories,id',
-            'price'         => 'nullable|numeric|between :0,999999',
+            'price'         => 'required|numeric|between :0,999999',
             'status'        => 'required|in:draft,published',
             'thumbnail'     => 'nullable|image|mimes:jpg,jpeg,png|max:2048',
             'teacher_id'    => 'nullable|exists:users,id'
@@ -294,6 +354,7 @@ class CourseController extends Controller
             'created_by'   => $user->id,
             'teacher_id' => $teacherId,
             'language' => $request->language,
+            'course_formate' => $request->course_formate,
             'difficulty_level' => $request->difficulty_level,
             'highlights' => $request->highlights,
             'rating' => 0,
@@ -452,11 +513,12 @@ class CourseController extends Controller
             'description_hi'  => 'nullable|string',
             'category_id'   => 'sometimes|exists:categories,id',
             'subcategory_id'=> 'nullable|exists:subcategories,id',
-            'price'         => 'nullable|numeric|min:0',
+            'price'         => 'sometimes|numeric|min:0',
             'status'        => 'sometimes|in:draft,published,archived',
             'thumbnail'   => 'nullable|image|mimes:jpg,jpeg,png|max:2048',
             'teacher_id' => 'sometimes|exists:users,id',
             'language' => 'sometimes|in:Hindi,English,Both',
+            'course_formate' => 'sometimes|in:Crash Course,Full-Time Course',
             'difficulty_level' => 'sometimes|in:Beginner,Intermediate,Advanced,All Levels',
             'highlights' => 'nullable|array',
             'highlights.*' => 'string|max:255',
@@ -540,6 +602,7 @@ class CourseController extends Controller
 
                 'teacher_id' => $request->teacher_id ?? $course->teacher_id,
                 'language' =>  $request->language ?? $course->language,
+                'course_formate' => $request->course_formate ?? $course->course_formate,
                 'difficulty_level' => $request->difficulty_level ?? $course->difficulty_level,
                 'highlights' => $request->highlights ?? $course->highlights,
         ]);
@@ -623,6 +686,7 @@ class CourseController extends Controller
             'status',
             'teacher_id',
             'language',
+            'course_formate',
             'difficulty_level',
             'highlights',
         ]);
@@ -959,6 +1023,8 @@ class CourseController extends Controller
 
             'thumbnail' => $course->thumbnail_url,
 
+            'course_formate' => $course->course_formate,
+
             'lessons_count' => $course->lessons_count,
 
             'total_duration' => $course->total_duration ?? 0,
@@ -1077,6 +1143,8 @@ class CourseController extends Controller
                                 'hi' => $lesson->translateField('title', 'hi')
                                         ?? $lesson->title,
                             ],
+
+                            'is_free_preview' => $lesson->is_free_preview,
 
                             'duration' => $lesson->duration,
 
