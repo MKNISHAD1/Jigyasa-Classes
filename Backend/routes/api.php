@@ -605,6 +605,28 @@ Route::get(
     [StudentMaterialController::class, 'downloadFile']
 );
 
+// ============================================================================================ ===
+//                                     Razorpay Payment Routes
+// ===============================================================================================
+
+use App\Http\Controllers\Student\StudentPaymentController;
+
+Route::middleware(['auth:sanctum', 'role:student'])->group(function () {
+
+    // Create paid course payment order
+    Route::post(
+        'courses/{courseId}/payment/order',[StudentPaymentController::class, 'createOrder']
+    );
+
+    // verify the payment from razorpay
+    Route::post(
+        'payments/verify',[StudentPaymentController::class, 'verifyPayment']
+    );
+
+});
+
+
+
 
 // ============================================================================================ ===
 //                                      FAQ Routes

@@ -1065,3 +1065,440 @@
         font-size: 17px;
     }
 }
+
+// =====================================================
+  // PAID CHECKOUT - COUPON SECTION
+  // =====================================================
+
+  .coupon-input-group {
+    display: flex;
+    align-items: stretch;
+    gap: 12px;
+    margin-bottom: 9px;
+
+    .form-control {
+      min-width: 0;
+      min-height: 48px;
+      border: 1px solid #cbd8e9;
+      border-radius: 9px;
+      padding: 10px 14px;
+      color: #172554;
+      font-size: 14px;
+      box-shadow: none;
+
+      &:focus {
+        border-color: #0861e9;
+        box-shadow: 0 0 0 3px rgba(8, 97, 233, 0.1);
+      }
+    }
+
+    .btn {
+      min-width: 100px;
+      min-height: 48px;
+      border-radius: 9px;
+      padding: 0 20px;
+      font-weight: 600;
+      background: #0861d9;
+      border-color: #0861d9;
+
+      &:disabled {
+        opacity: 0.55;
+        cursor: not-allowed;
+      }
+    }
+  }
+
+
+  // =====================================================
+  // PAID CHECKOUT - PAYMENT METHOD
+  // =====================================================
+
+  .payment-method-option {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    width: 100%;
+    padding: 16px;
+    border: 1px solid #dce5f1;
+    border-radius: 11px;
+    background: #fff;
+    cursor: pointer;
+    transition: 0.2s ease;
+    margin-bottom: 0;
+
+    &:hover {
+      border-color: #86b5f5;
+      background: #f8fbff;
+    }
+
+    &.active {
+      border: 1.5px solid #0861e9;
+      background: #edf5ff;
+    }
+
+    input[type="radio"] {
+      width: 21px;
+      height: 21px;
+      min-width: 21px;
+      margin: 0;
+      accent-color: #0861e9;
+      cursor: pointer;
+    }
+  }
+
+  .payment-method-details {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    flex: 1;
+    min-width: 0;
+
+    strong {
+      color: #172554;
+      font-size: 15px;
+      font-weight: 700;
+    }
+
+    small {
+      color: #0861d9;
+      font-size: 12px;
+      font-weight: 600;
+    }
+  }
+
+  .razorpay-brand {
+    color: #0861d9;
+    font-size: 20px;
+    font-weight: 800;
+    font-style: italic;
+    white-space: nowrap;
+  }
+
+  .payment-method-description {
+    margin-top: 12px;
+    padding: 12px 15px;
+    border-radius: 9px;
+    background: #f3f7fd;
+    color: #536078;
+    font-size: 13px;
+    line-height: 1.5;
+  }
+
+
+  // =====================================================
+  // PAID CHECKOUT - SECURITY FOOTER
+  // =====================================================
+
+  .payment-security-footer {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    padding: 15px 22px;
+    border-top: 1px solid #e5eaf2;
+    background: #fafcff;
+
+    strong {
+      color: #0861d9;
+      font-size: 20px;
+      font-style: italic;
+      font-weight: 800;
+    }
+
+    span {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      color: #536078;
+      font-size: 12px;
+      font-weight: 600;
+
+      svg {
+        color: #64748b;
+      }
+    }
+  }
+
+  // Paid checkout responsive styles
+
+    .coupon-input-group {
+      gap: 8px;
+
+      .btn {
+        min-width: 80px;
+        padding: 0 13px;
+      }
+    }
+
+    .payment-method-option {
+      padding: 13px 11px;
+      gap: 10px;
+    }
+
+    .payment-method-details {
+      strong {
+        font-size: 13px;
+      }
+    }
+
+    .razorpay-brand {
+      font-size: 16px;
+    }
+
+    .payment-method-description {
+      font-size: 12px;
+    }
+
+    .payment-security-footer {
+      padding: 13px 17px;
+
+      strong {
+        font-size: 17px;
+      }
+    }
+
+.paid-payment-method {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.paid-payment-selected {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 14px;
+    border: 1px solid #8bb5f3;
+    border-radius: 10px;
+    background: #edf5ff;
+
+    strong {
+        color: #102b70;
+        font-size: 15px;
+    }
+
+    small {
+        color: #075bea;
+        margin-left: 5px;
+        font-weight: 600;
+    }
+}
+
+.payment-radio {
+    color: #075bea;
+    font-size: 20px;
+}
+
+.razorpay-brand {
+    margin-left: auto;
+    color: #075bea;
+    font-size: 17px;
+    font-weight: 800;
+    font-style: italic;
+}
+
+.paid-payment-options {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-around;
+    gap: 12px;
+    padding: 15px 10px;
+    border: 1px solid #e1e8f1;
+    border-radius: 10px;
+    background: #fff;
+
+    span {
+        color: #334155;
+        font-size: 14px;
+        font-weight: 600;
+    }
+}
+
+.payment-method-note {
+    margin: 0;
+    color: #64748b;
+    font-size: 13px;
+}
+
+.razorpay-secure-footer {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    padding: 15px 22px;
+    border-top: 1px solid #e4eaf2;
+
+    strong {
+        color: #075bea;
+        font-size: 18px;
+        font-style: italic;
+    }
+
+    span {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        color: #64748b;
+        font-size: 12px;
+    }
+}
+
+/* =========================================================
+   PAID ENROLLMENT - PAYMENT DETAILS
+========================================================= */
+
+.success-payment-details {
+    width: 100%;
+    margin: 24px 0;
+    padding: 18px 20px;
+    background: #eaf7ed;
+    border: 1px solid #d5ebda;
+    border-radius: 12px;
+}
+
+.success-payment-heading {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 25px;
+    color: #168039;
+}
+
+.success-payment-heading > svg {
+    font-size: 24px;
+}
+
+.success-payment-heading h4 {
+    margin: 0;
+    font-size: 17px;
+    font-weight: 700;
+    color: #147532;
+}
+
+.success-payment-grid {
+    display: grid;
+    grid-template-columns: 1.25fr 0.9fr 1fr 1.15fr;
+    gap: 18px;
+}
+
+.success-payment-item {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 7px;
+    min-width: 0;
+    text-align: start;
+}
+
+.success-payment-item > span {
+    color: #536173;
+    font-size: 13px;
+}
+
+.success-payment-item > strong {
+    color: #172033;
+    font-size: 14px;
+    font-weight: 700;
+    overflow-wrap: anywhere;
+}
+
+.success-transaction-value {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+}
+
+.success-transaction-value strong {
+    font-size: 14px;
+    font-weight: 700;
+    color: #172033;
+    overflow-wrap: anywhere;
+    word-break: break-word;
+}
+
+.success-copy-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    width: 28px;
+    height: 28px;
+    padding: 0;
+    border: none;
+    border-radius: 5px;
+    background: transparent;
+    color: #1764d9;
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+
+.success-copy-btn:hover {
+    background: rgba(7, 91, 234, 0.1);
+}
+
+.success-payment-method {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+}
+
+.success-payment-method svg {
+    color: #1764d9;
+}
+
+/* Explore card interaction */
+
+.success-next-card-clickable {
+    cursor: pointer;
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.success-next-card-clickable:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 6px 18px rgba(0, 70, 180, 0.1);
+}
+
+.success-next-card-clickable:focus-visible {
+    outline: 2px solid #075bea;
+    outline-offset: 3px;
+}
+
+/* =========================================================
+   RESPONSIVE
+========================================================= */
+
+@media (max-width: 991px) {
+    .success-payment-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        row-gap: 20px;
+    }
+}
+
+@media (max-width: 575px) {
+    .success-payment-details {
+        padding: 16px;
+    }
+
+    .success-payment-grid {
+        grid-template-columns: 1fr 1fr;
+        gap: 18px 12px;
+    }
+
+    .success-payment-item > span {
+        font-size: 12px;
+    }
+
+    .success-payment-item > strong,
+    .success-transaction-value strong {
+        font-size: 12px;
+    }
+
+    .success-payment-heading h4 {
+        font-size: 16px;
+    }
+
+    .success-payment-heading > svg {
+        font-size: 21px;
+    }
+}

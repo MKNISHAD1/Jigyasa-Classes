@@ -64,6 +64,9 @@ import FreeCourseEnrollStep2 from "./Component/Frontend/Ui for Frontend/FreeCour
 import FreeCourseEnrollStep3 from "./Component/Frontend/Ui for Frontend/FreeCourseEnrollStep3";
 import MyCourseStudent from "./Component/backend/student/MyCourseStudent";
 import LessonPlayer from "./Component/backend/student/LessonPlayer";
+import PaidCourseEnrollStep1 from "./Component/Frontend/Ui for Frontend/PaidCourseEnrollStep1";
+import PaidCourseEnrollStep2 from "./Component/Frontend/Ui for Frontend/PaidCourseEnrollStep2";
+import PaidCourseEnrollStep3 from "./Component/Frontend/Ui for Frontend/PaidCourseEnrollStep3";
 
 
 
@@ -150,8 +153,45 @@ function App() {
                     </RequireAuth>
                     }/>
 
+                
+                {/* Paid Course Checkout Step 1 */}
+                <Route
+                  path={PUBLIC_ROUTES.PAID_CHECKOUT_1}
+                  allowedRoles={ROLE_GROUPS.ALL_AUTH_USERS}
+                  element={
+                    <RequireAuth>
+                      <PaidCourseEnrollStep1 />
+                    </RequireAuth>
+                  }
+                />
+
+                {/* Paid Course checkout step 2 */}
+
+                <Route
+                  path={PUBLIC_ROUTES.PAID_CHECKOUT_2}
+                  allowedRoles={ROLE_GROUPS.ALL_AUTH_USERS}
+                  element={
+                      <RequireAuth>
+                          <PaidCourseEnrollStep2 />
+                      </RequireAuth>
+                  }
+                />
+
+                {/* Paid Course checkout step 3 */}
+
+                <Route
+                  path={PUBLIC_ROUTES.PAID_CHECKOUT_3}
+                  allowedRoles={ROLE_GROUPS.ALL_AUTH_USERS}
+                  element={
+                      <RequireAuth>
+                          <PaidCourseEnrollStep3 />
+                      </RequireAuth>
+                  }
+                />
+
+
                 {/* Lesson Player */}
-                <Route path={PUBLIC_ROUTES.LESSSON_PLAYER}
+                <Route path={PUBLIC_ROUTES.LESSON_PLAYER}
                   element={<LessonPlayer />}
                 />
 

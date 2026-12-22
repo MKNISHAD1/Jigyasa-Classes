@@ -174,7 +174,7 @@ const MyCourseStudent = () => {
             }
 
             
-            navigate(PUBLIC_ROUTES.LESSSON_PLAYER
+            navigate(PUBLIC_ROUTES.LESSON_PLAYER
                 .replace(":courseId", courseId)
                 .replace(":lessonId", firstLesson.id), {
                 state: {

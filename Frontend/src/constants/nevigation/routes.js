@@ -19,7 +19,7 @@ export const PUBLIC_ROUTES = {
   PAID_CHECKOUT_2: "/paid-course-enroll/:id/checkout-step-2",
   PAID_CHECKOUT_3: "/paid-course-enroll/:id/checkout-step-3",
   Course_Teacher_Profile:"/teacher-profile-view/:id",
-  LESSSON_PLAYER : "/course/:courseId/lesson-player/:lessonId",
+  LESSON_PLAYER : "/course/:courseId/lesson-player/:lessonId",
 };
 
 // Authenticaton

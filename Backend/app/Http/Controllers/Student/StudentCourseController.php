@@ -6,6 +6,8 @@ use App\Http\Controllers\Controller;
 use App\Models\Course;
 use App\Services\CourseAccessService;
 use Illuminate\Http\Request;
+use App\Models\Enrollment;
+use App\Models\Payment;
 
 class StudentCourseController extends Controller
 {
@@ -55,6 +57,82 @@ class StudentCourseController extends Controller
                 'message' => 'You do not have access to this course.',
             ], 403);
         }
+
+        /*
+        |--------------------------------------------------------------------------
+        | Fetch Active Enrollment
+        |--------------------------------------------------------------------------
+        */
+
+        $enrollment = Enrollment::query()
+            ->where('user_id', $user->id)
+            ->where('course_id', $course->id)
+            ->where('status', Enrollment::STATUS_ACTIVE)
+            ->whereNull('cancelled_at')
+            ->first();
+
+        /*
+        |--------------------------------------------------------------------------
+        | Fetch Associated Successful Payment
+        |--------------------------------------------------------------------------
+        |
+        | A free enrollment has no associated paid transaction.
+        | A paid enrollment can have multiple payment records over
+        | its lifetime, so retrieve the latest successful payment.
+        |
+        */
+
+        $payment = null;
+
+        if ($enrollment) {
+            $payment = Payment::query()
+                ->where('user_id', $user->id)
+                ->where('course_id', $course->id)
+                ->where('enrollment_id', $enrollment->id)
+                ->where('status', Payment::STATUS_PAID)
+                ->latest('paid_at')
+                ->first();
+        }
+
+        /*
+        |--------------------------------------------------------------------------
+        | Prepare Enrollment Information
+        |--------------------------------------------------------------------------
+        */
+
+        $enrollmentData = $enrollment ? [
+            'id' => $enrollment->id,
+            'status' => $enrollment->status,
+            'source' => $enrollment->source,
+            'enrolled_at' => $enrollment->enrolled_at?->toISOString(),
+        ] : null;
+
+        /*
+        |--------------------------------------------------------------------------
+        | Prepare Payment Information
+        |--------------------------------------------------------------------------
+        */
+
+        $paymentData = $payment ? [
+            'id' => $payment->id,
+            'gateway' => $payment->gateway,
+            'transaction_id' => $payment->gateway_payment_id,
+            'order_id' => $payment->gateway_order_id,
+
+            'amount_paise' => $payment->amount,
+
+            'amount' => number_format(
+                $payment->amount / 100,
+                2,
+                '.',
+                ''
+            ),
+
+            'currency' => $payment->currency,
+            'method' => $payment->payment_method,
+            'status' => $payment->status,
+            'paid_at' => $payment->paid_at?->toISOString(),
+        ] : null;
 
         $modules = $course->modules->map(function ($module) {
 
@@ -148,6 +226,10 @@ class StudentCourseController extends Controller
 
                 'modules' => $modules,
             ],
+
+            'enrollment' => $enrollmentData,
+            
+            'payment' => $paymentData,
         ]);
     }
 }

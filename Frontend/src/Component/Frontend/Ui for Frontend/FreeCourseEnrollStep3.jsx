@@ -23,16 +23,13 @@ import HeaderUi from "../../Common/CommonUI/HeaderUi";
 import FooterUi from "../../Common/CommonUI/FooterUi";
 
 import { apiUrl, token } from "../../Common/http";
+import { COURSE_ROUTES, PUBLIC_ROUTES } from "../../../constants/nevigation/routes";
 
 /*
 |--------------------------------------------------------------------------
 | Update these paths to match your actual React Router routes.
 |--------------------------------------------------------------------------
 */
-
-const MY_ENROLLMENTS_PATH = "/my-courses";
-
-const getStudentCoursePath = (id) => `/my-courses/${id}`;
 
 const FreeCourseEnrollStep3 = () => {
     const { id } = useParams();
@@ -193,11 +190,39 @@ const FreeCourseEnrollStep3 = () => {
     */
 
     const handleGoToCourse = () => {
-        navigate(getStudentCoursePath(id));
+        try {
+            // Reuse already fetched course information.
+            const modules = course?.modules || [];
+
+            const firstLesson = modules
+                .flatMap((module) => module.lessons || [])
+                .find((lesson) => lesson.status === "published");
+
+            if (!firstLesson) {
+                toast.info("No published lessons are available yet.");
+                return;
+            }
+
+            // Navigate immediately.
+            navigate(
+                PUBLIC_ROUTES.LESSON_PLAYER
+                    .replace(":courseId", String(id))
+                    .replace(":lessonId", String(firstLesson.id)),
+                {
+                    state: {
+                        returnTo: COURSE_ROUTES.MY_COURSE_LIST,
+                    },
+                }
+            );
+
+        } catch (error) {
+            console.error("Course navigation error:", error);
+            toast.error("Unable to open course.");
+        }
     };
 
     const handleMyEnrollments = () => {
-        navigate(MY_ENROLLMENTS_PATH);
+        navigate(COURSE_ROUTES.MY_COURSE_LIST);
     };
 
     const handleExploreCourses = () => {

@@ -39,4 +39,15 @@ class Enrollment extends Model
                      ->whereNull('cancelled_at');
     }
 
+    public function payments()
+    {
+        return $this->hasMany(Payment::class);
+    }
+
+    public function latestPaidPayment()
+    {
+        return $this->hasOne(Payment::class)
+            ->where('status', Payment::STATUS_PAID)
+            ->latestOfMany('paid_at');
+    }
 }

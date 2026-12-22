@@ -160,7 +160,7 @@ const formatLessonDuration = (seconds) => {
 
                   <Link
                     key={lesson.id}
-                     to={PUBLIC_ROUTES.LESSSON_PLAYER
+                     to={PUBLIC_ROUTES.LESSON_PLAYER
                          .replace(":courseId", String(course.id))
                          .replace(":lessonId", String(lesson.id))}
                      state={{
