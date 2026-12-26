@@ -610,6 +610,13 @@ Route::get(
 // ===============================================================================================
 
 use App\Http\Controllers\Student\StudentPaymentController;
+use App\Http\Controllers\Webhooks\RazorpayWebhookController;
+
+//webhook route test 
+
+    Route::post(
+        'webhooks/razorpay',[RazorpayWebhookController::class, 'handle']
+    );
 
 Route::middleware(['auth:sanctum', 'role:student'])->group(function () {
 
@@ -621,6 +628,12 @@ Route::middleware(['auth:sanctum', 'role:student'])->group(function () {
     // verify the payment from razorpay
     Route::post(
         'payments/verify',[StudentPaymentController::class, 'verifyPayment']
+    );
+
+    // Check existing payment and enrollment status
+    Route::get(
+        'payments/{orderId}/status',
+        [StudentPaymentController::class, 'paymentStatus']
     );
 
 });

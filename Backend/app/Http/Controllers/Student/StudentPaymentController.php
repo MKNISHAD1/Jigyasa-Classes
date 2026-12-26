@@ -3,15 +3,15 @@
 namespace App\Http\Controllers\Student;
 
 use App\Http\Controllers\Controller;
-use App\Models\Course;
 use App\Models\Payment;
+use App\Models\Course;
+use App\Models\Enrollment;
 use App\Services\CourseAccessService;
+use App\Services\PaymentProcessingService;
 use App\Services\RazorpayService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
 use Illuminate\Support\Facades\Log;
-use App\Models\Enrollment;
-use Illuminate\Support\Facades\DB;
 use Throwable;
 
 class StudentPaymentController extends Controller
@@ -115,7 +115,8 @@ class StudentPaymentController extends Controller
 
     public function verifyPayment(
         Request $request,
-        RazorpayService $razorpayService
+        RazorpayService $razorpayService,
+        PaymentProcessingService $processingService
     ) {
         $validated = $request->validate([
             'razorpay_order_id' => ['required', 'string', 'max:100'],
@@ -138,14 +139,14 @@ class StudentPaymentController extends Controller
             ], 404);
         }
 
-        // Verify against the order ID stored in our database.
+        // Verify checkout signature against our stored order ID.
         try {
             $razorpayService->verifyPaymentSignature(
                 $payment->gateway_order_id,
                 $validated['razorpay_payment_id'],
                 $validated['razorpay_signature']
             );
-        } catch (\Throwable $e) {
+        } catch (Throwable $e) {
             Log::warning('Razorpay signature verification failed.', [
                 'payment_id' => $payment->id,
                 'user_id' => $user->id,
@@ -156,13 +157,22 @@ class StudentPaymentController extends Controller
             ], 422);
         }
 
-        // Fetch payment details directly from Razorpay.
+        // Fetch the actual transaction from Razorpay.
         try {
             $gatewayPayment = $razorpayService->fetchPayment(
                 $validated['razorpay_payment_id']
             );
-        } catch (\Throwable $e) {
-            Log::error('Unable to fetch Razorpay payment.', [
+
+            // Convert Razorpay SDK entity into a plain PHP array.
+            $gatewayPaymentData = json_decode(
+                json_encode($gatewayPayment, JSON_THROW_ON_ERROR),
+                true,
+                512,
+                JSON_THROW_ON_ERROR
+            );
+
+        } catch (Throwable $e) {
+            Log::error('Unable to fetch or decode Razorpay payment.', [
                 'payment_id' => $payment->id,
                 'error' => $e->getMessage(),
             ]);
@@ -172,130 +182,55 @@ class StudentPaymentController extends Controller
             ], 502);
         }
 
-        // Confirm that this payment belongs to our stored order.
+        // Do not activate enrollment until Razorpay confirms capture.
         if (
-            ($gatewayPayment['order_id'] ?? null)
-                !== $payment->gateway_order_id
-            || ($gatewayPayment['id'] ?? null)
-                !== $validated['razorpay_payment_id']
-            || (int) ($gatewayPayment['amount'] ?? 0)
-                !== (int) $payment->amount
-            || ($gatewayPayment['currency'] ?? null)
-                !== $payment->currency
+            ($gatewayPaymentData['status'] ?? null) !== 'captured'
+            || !in_array(
+                $gatewayPaymentData['captured'] ?? false,
+                [true, 1, '1'],
+                true
+            )
         ) {
-            Log::warning('Razorpay payment details mismatch.', [
+            Log::info('Razorpay payment is not captured yet.', [
                 'payment_id' => $payment->id,
-                'user_id' => $user->id,
+                'gateway_payment_id' => $validated['razorpay_payment_id'],
+                'gateway_status' => $gatewayPaymentData['status'] ?? null,
             ]);
 
             return response()->json([
-                'message' => 'Payment details do not match our order.'
-            ], 422);
+                'status' => false,
+                'message' => 'Payment has not been captured yet. Please wait for confirmation before trying again.',
+                'payment_status' => $payment->status,
+                'enrollment_status' => null,
+                'payment_pending' => true,
+            ], 202);
         }
 
-        // Only captured payments grant course access.
-        if (
-            ($gatewayPayment['status'] ?? null) !== 'captured'
-            || !($gatewayPayment['captured'] ?? false)
-        ) {
-            return response()->json([
-                'message' => 'Payment has not been captured yet. Course access has not been granted.',
-                'payment_status' => $gatewayPayment['status'] ?? 'unknown',
-            ], 409);
-        }
-
+        // Process the verified gateway transaction centrally.
         try {
-            $result = DB::transaction(function () use (
-                $payment,
-                $validated,
-                $gatewayPayment
-            ) {
-                // Lock the payment row to prevent duplicate processing.
-                $lockedPayment = Payment::query()
-                    ->whereKey($payment->id)
-                    ->lockForUpdate()
-                    ->firstOrFail();
+            $result = $processingService->processCapturedPayment(
+                $payment->id,
+                $gatewayPaymentData,
+                'checkout'
+            );
 
-                // Idempotency: same successful callback.
-                if ($lockedPayment->status === Payment::STATUS_PAID) {
-                    if (
-                        $lockedPayment->gateway_payment_id
-                        === $validated['razorpay_payment_id']
-                    ) {
-                        return [
-                            'payment' => $lockedPayment,
-                            'enrollment' => $lockedPayment->enrollment,
-                            'already_processed' => true,
-                        ];
-                    }
-
-                    throw new \RuntimeException(
-                        'This order has already been paid using another payment.'
-                    );
-                }
-
-                if ($lockedPayment->status !== Payment::STATUS_PENDING) {
-                    throw new \RuntimeException(
-                        'This payment is no longer pending.'
-                    );
-                }
-
-                // Lock the course row while resolving enrollment.
-                Course::query()
-                    ->whereKey($lockedPayment->course_id)
-                    ->lockForUpdate()
-                    ->firstOrFail();
-
-                // Find existing enrollment, if any.
-                $enrollment = Enrollment::query()
-                    ->where('user_id', $lockedPayment->user_id)
-                    ->where('course_id', $lockedPayment->course_id)
-                    ->lockForUpdate()
-                    ->first();
-
-                if ($enrollment) {
-                    if ($enrollment->status !== Enrollment::STATUS_ACTIVE) {
-                        // Reactivate cancelled enrollment.
-                        $enrollment->update([
-                            'source' => 'razorpay',
-                            'status' => Enrollment::STATUS_ACTIVE,
-                            'enrolled_at' => now(),
-                            'cancelled_at' => null,
-                        ]);
-                    } 
-                } else {
-                    $enrollment = Enrollment::create([
-                        'user_id' => $lockedPayment->user_id,
-                        'course_id' => $lockedPayment->course_id,
-                        'source' => 'razorpay',
-                        'status' => Enrollment::STATUS_ACTIVE,
-                        'enrolled_at' => now(),
-                        'cancelled_at' => null,
-                    ]);
-                }
-
-                // Mark payment as paid only after all checks pass.
-                $lockedPayment->update([
-                    'enrollment_id' => $enrollment->id,
+            // A captured transaction against an already-paid or
+            // otherwise non-pending order needs reconciliation.
+            if ($result['requires_reconciliation']) {
+                Log::critical('Razorpay captured payment requires reconciliation.', [
+                    'payment_id' => $payment->id,
+                    'attempt_id' => $result['attempt']->id,
                     'gateway_payment_id' => $validated['razorpay_payment_id'],
-                    'payment_method' => $gatewayPayment['method'] ?? null,
-                    'status' => Payment::STATUS_PAID,
-                    'paid_at' => now(),
-                    'gateway_response' => [
-                        'payment_id' => $gatewayPayment['id'],
-                        'order_id' => $gatewayPayment['order_id'],
-                        'status' => $gatewayPayment['status'],
-                        'method' => $gatewayPayment['method'] ?? null,
-                        'captured' => $gatewayPayment['captured'] ?? false,
-                    ],
+                    'duplicate_capture' => $result['duplicate_capture'],
                 ]);
 
-                return [
-                    'payment' => $lockedPayment->fresh(),
-                    'enrollment' => $enrollment,
-                    'already_processed' => false,
-                ];
-            });
+                return response()->json([
+                    'status' => false,
+                    'message' => 'Payment was captured but requires reconciliation. Please contact support.',
+                    'payment_status' => $result['payment']->status,
+                    'reconciliation_required' => true,
+                ], 409);
+            }
 
             $verifiedPayment = $result['payment']->fresh();
 
@@ -322,17 +257,12 @@ class StudentPaymentController extends Controller
 
                 'payment' => [
                     'id' => $verifiedPayment->id,
-
                     'gateway' => $verifiedPayment->gateway,
-
                     'transaction_id' => $verifiedPayment->gateway_payment_id,
-
                     'order_id' => $verifiedPayment->gateway_order_id,
 
-                    // Database stores amount in paise.
                     'amount_paise' => $verifiedPayment->amount,
 
-                    // Human-readable amount in rupees.
                     'amount' => number_format(
                         $verifiedPayment->amount / 100,
                         2,
@@ -341,41 +271,103 @@ class StudentPaymentController extends Controller
                     ),
 
                     'currency' => $verifiedPayment->currency,
-
                     'method' => $verifiedPayment->payment_method,
-
                     'status' => $verifiedPayment->status,
-
                     'paid_at' => $verifiedPayment->paid_at?->toISOString(),
                 ],
 
                 'enrollment' => [
                     'id' => $verifiedEnrollment->id,
-
                     'status' => $verifiedEnrollment->status,
-
                     'source' => $verifiedEnrollment->source,
-
                     'enrolled_at' => $verifiedEnrollment->enrolled_at?->toISOString(),
                 ],
 
             ], 200);
 
-        } catch (\RuntimeException $e) {
-            return response()->json([
-                'message' => $e->getMessage()
-            ], 409);
-
-        } catch (\Throwable $e) {
-            Log::error('Payment enrollment activation failed.', [
+        } catch (Throwable $e) {
+            Log::error('Central payment processing failed.', [
                 'payment_id' => $payment->id,
+                'gateway_payment_id' => $validated['razorpay_payment_id'],
                 'error' => $e->getMessage(),
             ]);
 
             return response()->json([
-                'message' => 'Payment was received, but enrollment activation needs attention. Please contact support.'
+                'message' => 'Payment verification or enrollment activation needs attention. Please retry or contact support.'
             ], 500);
         }
+    }
+
+    public function paymentStatus(
+        Request $request,
+        string $orderId
+    ) {
+        $user = $request->user();
+
+        // Find only this student's Razorpay payment order.
+        $payment = Payment::query()
+            ->with('enrollment')
+            ->where('gateway_order_id', $orderId)
+            ->where('user_id', $user->id)
+            ->where('gateway', 'razorpay')
+            ->first();
+
+        if (!$payment) {
+            return response()->json([
+                'status' => false,
+                'message' => 'Payment order not found.',
+            ], 404);
+        }
+
+        $enrollment = $payment->enrollment;
+
+        // A paid payment must have an active enrollment.
+        if (
+            $payment->status === Payment::STATUS_PAID &&
+            (!$enrollment || $enrollment->status !== 'active')
+        ) {
+            return response()->json([
+                'status' => false,
+                'message' => 'Payment was received, but enrollment requires attention.',
+                'payment_status' => $payment->status,
+                'enrollment_status' => $enrollment?->status,
+                'confirmation_required' => true,
+            ], 409);
+        }
+
+        return response()->json([
+            'status' => true,
+            'message' => 'Payment status retrieved successfully.',
+
+            'payment_status' => $payment->status,
+
+            'enrollment_status' => $enrollment?->status,
+
+            'payment' => [
+                'id' => $payment->id,
+                'gateway' => $payment->gateway,
+                'order_id' => $payment->gateway_order_id,
+                'transaction_id' => $payment->gateway_payment_id,
+                'amount_paise' => $payment->amount,
+                'amount' => number_format(
+                    $payment->amount / 100,
+                    2,
+                    '.',
+                    ''
+                ),
+                'currency' => $payment->currency,
+                'method' => $payment->payment_method,
+                'status' => $payment->status,
+                'paid_at' => $payment->paid_at?->toISOString(),
+            ],
+
+            'enrollment' => $enrollment ? [
+                'id' => $enrollment->id,
+                'status' => $enrollment->status,
+                'source' => $enrollment->source,
+                'enrolled_at' => $enrollment->enrolled_at?->toISOString(),
+            ] : null,
+        ], 200);
     }
 
 }

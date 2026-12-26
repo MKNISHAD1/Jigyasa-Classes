@@ -67,6 +67,7 @@ import LessonPlayer from "./Component/backend/student/LessonPlayer";
 import PaidCourseEnrollStep1 from "./Component/Frontend/Ui for Frontend/PaidCourseEnrollStep1";
 import PaidCourseEnrollStep2 from "./Component/Frontend/Ui for Frontend/PaidCourseEnrollStep2";
 import PaidCourseEnrollStep3 from "./Component/Frontend/Ui for Frontend/PaidCourseEnrollStep3";
+import PaidCoursePaymentVerification from "./Component/Frontend/Ui for Frontend/PaidCoursePaymentVerification";
 
 
 
@@ -174,6 +175,18 @@ function App() {
                       <RequireAuth>
                           <PaidCourseEnrollStep2 />
                       </RequireAuth>
+                  }
+                />
+
+                {/* Paid Course Payment Verification */}
+
+                <Route
+                  path={PUBLIC_ROUTES.PAID_CHECKOUT_VERIFY}
+                  allowedRoles={ROLE_GROUPS.ALL_AUTH_USERS}
+                  element={
+                    <RequireAuth>
+                      <PaidCoursePaymentVerification />
+                    </RequireAuth>
                   }
                 />
 

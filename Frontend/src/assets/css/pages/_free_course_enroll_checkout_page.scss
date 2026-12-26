@@ -200,6 +200,21 @@
     gap: 20px;
   }
 
+.title-clamp{
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+}
+
+.description-clamp {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  overflow: hidden;
+}
+
+
   .checkout-course-image {
     width: 240px;
     min-width: 240px;
@@ -1501,4 +1516,79 @@
     .success-payment-heading > svg {
         font-size: 21px;
     }
+}
+/////////////////////////////////////
+/// Payment Verification
+/// ////////////////////////////////
+
+/* Payment preparation overlay */
+
+.payment-opening-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 2000;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    background: rgba(240, 247, 255, 0.94);
+    backdrop-filter: blur(5px);
+}
+
+.payment-opening-card {
+    width: 100%;
+    max-width: 420px;
+    padding: 35px 25px;
+    text-align: center;
+    background: #ffffff;
+    border: 1px solid #dceaff;
+    border-radius: 16px;
+    box-shadow: 0 12px 40px rgba(7, 91, 234, 0.12);
+}
+
+.payment-opening-spinner {
+    margin-bottom: 20px;
+}
+
+.payment-opening-spinner .spinner-border {
+    width: 3rem;
+    height: 3rem;
+    border-width: 4px;
+}
+
+.payment-opening-card h4 {
+    margin-bottom: 12px;
+    color: #075bea;
+    font-weight: 700;
+}
+
+.payment-opening-card p {
+    margin-bottom: 10px;
+    color: #49566a;
+}
+
+.payment-opening-card small {
+    color: #778397;
+}
+
+/* Payment verification state icons */
+
+.payment-state-icon {
+    font-size: 46px;
+}
+
+.payment-verifying-icon {
+    animation: paymentSpin 2s linear infinite;
+}
+
+.payment-success-icon {
+    animation: paymentPulse 1.5s ease-in-out infinite;
+}
+
+.payment-pending-icon {
+    animation: paymentPulse 1.5s ease-in-out infinite;
+}
+
+.payment-attention-icon {
+    animation: paymentPulse 1.5s ease-in-out infinite;
 }

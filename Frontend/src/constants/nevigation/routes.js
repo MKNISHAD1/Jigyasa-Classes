@@ -17,6 +17,7 @@ export const PUBLIC_ROUTES = {
   FREE_CHECKOUT_3: "/free-course-enroll/:id/checkout-step-3",
   PAID_CHECKOUT_1: "/paid-course-enroll/:id/checkout-step-1",
   PAID_CHECKOUT_2: "/paid-course-enroll/:id/checkout-step-2",
+  PAID_CHECKOUT_VERIFY: "/paid-course-enroll/:id/checkout-verification/:orderId",
   PAID_CHECKOUT_3: "/paid-course-enroll/:id/checkout-step-3",
   Course_Teacher_Profile:"/teacher-profile-view/:id",
   LESSON_PLAYER : "/course/:courseId/lesson-player/:lessonId",

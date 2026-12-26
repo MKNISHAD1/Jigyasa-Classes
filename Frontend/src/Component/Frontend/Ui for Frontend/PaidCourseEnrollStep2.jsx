@@ -1,30 +1,12 @@
 
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { toast } from "react-toastify";
 import { loadRazorpay } from "../../../utilities/loadRazorpay";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 
-import {
-    faAngleRight,
-    faArrowLeft,
-    faBookOpen,
-    faCheck,
-    faCircleCheck,
-    faGraduationCap,
-    faClipboardList,
-    faShieldHalved,
-    faBook,
-    faCreditCard,
-    faLock,
-    faLayerGroup,
-    faCirclePlay,
-    faSignal,
-    faFileCircleCheck,
-    faFileCircleXmark,
-    faDiagramProject,
-} from "@fortawesome/free-solid-svg-icons";
+import {faAngleRight,faArrowLeft,faBookOpen,faCheck,faCircleCheck,faGraduationCap,faClipboardList,faShieldHalved,faBook,faCreditCard,faLock,faLayerGroup,faCirclePlay,faSignal,faFileCircleCheck,faFileCircleXmark,faDiagramProject} from "@fortawesome/free-solid-svg-icons";
 
 import HeaderUi from "../../Common/CommonUI/HeaderUi";
 import FooterUi from "../../Common/CommonUI/FooterUi";
@@ -42,6 +24,13 @@ const PaidCourseEnrollStep2 = () => {
     const [loading, setLoading] = useState(true);
     const [processing, setProcessing] = useState(false);
     const [razorpayLoaded, setRazorpayLoaded] = useState(false);
+    const [paymentConfirmation, setPaymentConfirmation] = useState(null);
+    const [activeOrderId, setActiveOrderId] = useState(null);
+    const [openingCheckout, setOpeningCheckout] = useState(false);
+    const [checkingEnrollment, setCheckingEnrollment] = useState(true);
+
+    // Tracks whether Razorpay actually reported a failed payment attempt.
+    const paymentAttemptFailedRef = useRef(false);
 
     /*
     |--------------------------------------------------------------------------
@@ -144,6 +133,76 @@ const PaidCourseEnrollStep2 = () => {
     };
 
     useEffect(() => {
+        let mounted = true;
+
+        const checkExistingEnrollment = async () => {
+            try {
+                const authToken = token();
+
+                if (!authToken) {
+                    return;
+                }
+
+                const res = await fetch(
+                    `${apiUrl}my-course-list/${id}`,
+                    {
+                        method: "GET",
+                        headers: {
+                            Accept: "application/json",
+                            Authorization: `Bearer ${authToken}`,
+                        },
+                    }
+                );
+
+                const result = await res.json();
+
+                // Only redirect when BOTH conditions are verified.
+                const alreadyEnrolled =
+                    res.ok &&
+                    result.status === true &&
+                    result.course &&
+                    result.enrollment?.status === "active" &&
+                    result.payment?.status === "paid";
+
+                if (alreadyEnrolled && mounted) {
+                    navigate(
+                        PUBLIC_ROUTES.PAID_CHECKOUT_3.replace(
+                            ":id",
+                            String(id)
+                        ),
+                        {
+                            replace: true,
+                            state: {
+                                course: result.course,
+                                enrollment: result.enrollment,
+                                payment: result.payment,
+                            },
+                        }
+                    );
+                }
+
+            } catch (error) {
+                console.error(
+                    "Existing enrollment check failed:",
+                    error
+                );
+
+            } finally {
+                if (mounted) {
+                    setCheckingEnrollment(false);
+                }
+            }
+        };
+
+        checkExistingEnrollment();
+
+        return () => {
+            mounted = false;
+        };
+
+    }, [id, navigate]);
+
+    useEffect(() => {
         fetchCourse();
     }, [id]);
 
@@ -183,6 +242,22 @@ const PaidCourseEnrollStep2 = () => {
     |--------------------------------------------------------------------------
     */
 
+    const goToPaymentVerification = (orderId, attemptFailed = false) => {
+        if (!orderId) return;
+
+        navigate(
+            PUBLIC_ROUTES.PAID_CHECKOUT_VERIFY
+                .replace(":id", String(id))
+                .replace(":orderId", encodeURIComponent(orderId)),
+            {
+                state: {
+                    course: courseInfo,
+                    attemptFailed,
+                },
+            }
+        );
+    };
+
     const handleBack = () => {
         navigate(
             PUBLIC_ROUTES.PAID_CHECKOUT_1.replace(":id", id)
@@ -193,57 +268,21 @@ const PaidCourseEnrollStep2 = () => {
         navigate(-1);
     };
 
-    /*
-    |--------------------------------------------------------------------------
-    | Verify Payment With Laravel
-    |--------------------------------------------------------------------------
-    */
+    const completeEnrollment = (result) => {
+        paymentAttemptFailedRef.current = false;
 
-    const verifyPayment = async (response, order) => {
-        try {
-            const authToken = token();
+        toast.success(
+            "Payment successful! Your course enrollment is active."
+        );
 
-            if (!authToken) {
-                throw new Error(
-                    "Your login session has expired. Please log in and contact support with your payment details."
-                );
-            }
+        setPaymentConfirmation(null);
+        setActiveOrderId(null);
 
-            const res = await fetch(
-                `${apiUrl}payments/verify`,
-                {
-                    method: "POST",
-                    headers: {
-                        Accept: "application/json",
-                        "Content-Type": "application/json",
-                        Authorization: `Bearer ${authToken}`,
-                    },
-                    body: JSON.stringify({
-                        razorpay_order_id: response.razorpay_order_id,
-                        razorpay_payment_id: response.razorpay_payment_id,
-                        razorpay_signature: response.razorpay_signature,
-                    }),
-                }
-            );
-
-            const result = await res.json();
-
-            if (
-                !res.ok ||
-                result.payment_status !== "paid" ||
-                result.enrollment_status !== "active"
-            ) {
-                throw new Error(
-                    result.message || "Payment verification failed."
-                );
-            }
-
-            toast.success(
-                "Payment verified! Your enrollment is active."
-            );
-
-            navigate(
-            PUBLIC_ROUTES.PAID_CHECKOUT_3.replace(":id", String(id)),
+        navigate(
+            PUBLIC_ROUTES.PAID_CHECKOUT_3.replace(
+                ":id",
+                String(id)
+            ),
             {
                 state: {
                     course: courseInfo,
@@ -252,17 +291,76 @@ const PaidCourseEnrollStep2 = () => {
                 },
             }
         );
+    };
+
+
+    /*
+    |--------------------------------------------------------------------------
+    | Verify Payment With Laravel - Immediate Navigation
+    |--------------------------------------------------------------------------
+    */
+
+    const verifyPayment = async (response) => {
+        const authToken = token();
+        const orderId = response.razorpay_order_id;
+
+        if (!orderId) {
+            toast.error("Payment order ID is missing.");
+            setProcessing(false);
+            return;
+        }
+
+        setActiveOrderId(orderId);
+
+        // Show the verification page immediately.
+        goToPaymentVerification(orderId, false);
+
+        if (!authToken) {
+            console.error(
+                "Authentication token missing during payment verification."
+            );
+            return;
+        }
+
+        // Send the signature to Laravel without delaying navigation.
+        try {
+            const res = await fetch(`${apiUrl}payments/verify`, {
+                method: "POST",
+                headers: {
+                    Authorization: `Bearer ${authToken}`,
+                    Accept: "application/json",
+                    "Content-Type": "application/json",
+                },
+                body: JSON.stringify({
+                    razorpay_order_id: response.razorpay_order_id,
+                    razorpay_payment_id: response.razorpay_payment_id,
+                    razorpay_signature: response.razorpay_signature,
+                }),
+            });
+
+            const result = await res.json();
+
+            if (
+                !res.ok ||
+                result.payment_status !== "paid" ||
+                result.enrollment_status !== "active"
+            ) {
+                console.info(
+                    "Immediate payment confirmation is pending.",
+                    result
+                );
+            }
+
+            // Do not navigate here.
+            // The verification page owns the final success transition.
 
         } catch (error) {
-            console.error("Payment verification error:", error);
-
-            toast.error(
-                error.message ||
-                "Unable to verify your payment. If money was deducted, please contact support."
+            console.error(
+                "Payment verification request failed:",
+                error
             );
 
-        } finally {
-            setProcessing(false);
+            // The verification page continues checking backend status.
         }
     };
 
@@ -273,7 +371,14 @@ const PaidCourseEnrollStep2 = () => {
     */
 
     const handlePayment = async () => {
-        if (processing) return;
+        if (
+            processing ||
+            paymentConfirmation === "checking" ||
+            paymentConfirmation === "pending" ||
+            paymentConfirmation === "attention"
+        ) {
+            return;
+        }
 
         if (!courseInfo || courseInfo.price <= 0) {
             toast.error("This is not a paid course.");
@@ -294,10 +399,16 @@ const PaidCourseEnrollStep2 = () => {
             return;
         }
 
+        let orderId = null;
+
         try {
             setProcessing(true);
+            setOpeningCheckout(true);
 
-            // Step 1: Create order on Laravel backend.
+            // A new order starts with no previous failed-attempt state.
+            paymentAttemptFailedRef.current = false;
+
+            // Step 1: Create payment order on Laravel.
             const orderRes = await fetch(
                 `${apiUrl}courses/${id}/payment/order`,
                 {
@@ -313,14 +424,20 @@ const PaidCourseEnrollStep2 = () => {
 
             if (!orderRes.ok || !orderResult.payment) {
                 throw new Error(
-                    orderResult.message || "Unable to create payment order."
+                    orderResult.message ||
+                    "Unable to create payment order."
                 );
             }
 
             const order = orderResult.payment;
 
+            orderId = order.order_id;
+
+            setActiveOrderId(orderId);
+            setPaymentConfirmation(null);
+
             if (
-                !order?.order_id ||
+                !orderId ||
                 !Number.isInteger(Number(order.amount)) ||
                 Number(order.amount) <= 0
             ) {
@@ -337,7 +454,7 @@ const PaidCourseEnrollStep2 = () => {
                 );
             }
 
-            // Step 2: Open Razorpay Checkout.
+            // Step 2: Configure Razorpay Checkout.
             const options = {
                 key: razorpayKey,
 
@@ -349,7 +466,7 @@ const PaidCourseEnrollStep2 = () => {
 
                 description: courseInfo.title,
 
-                order_id: order.order_id,
+                order_id: orderId,
 
                 image: undefined,
 
@@ -357,35 +474,54 @@ const PaidCourseEnrollStep2 = () => {
                     color: "#075bea",
                 },
 
+                // Step 3: Razorpay reports successful payment.
+
                 handler: async (response) => {
-                    // Step 3: Verify payment on Laravel.
-                    await verifyPayment(response, order);
+                    // A successful attempt supersedes an earlier failed attempt.
+                    paymentAttemptFailedRef.current = false;
+                    await verifyPayment(response);
                 },
 
                 modal: {
                     ondismiss: () => {
                         setProcessing(false);
+                        setOpeningCheckout(false);
+
+                        // Stay on Step 2 when Razorpay Checkout is closed.
+                        // Closing Checkout does not confirm payment failure.
+                        // Preserve any actual payment.failed feedback.
                     },
                 },
             };
 
             const razorpay = new window.Razorpay(options);
 
+            // A failed attempt does not mean the entire order has failed.
+            // Keep the order ID because another attempt may succeed.
             razorpay.on("payment.failed", (response) => {
                 console.error(
-                    "Razorpay payment failed:",
+                    "Razorpay payment attempt failed:",
                     response.error
                 );
 
-                toast.error(
-                    response.error?.description ||
-                    "Payment failed. Please try again."
-                );
+                paymentAttemptFailedRef.current = true;
 
                 setProcessing(false);
+                setOpeningCheckout(false);
+                setActiveOrderId(orderId);
+                setPaymentConfirmation("failed");
+
+                toast.info(
+                    response.error?.description ||
+                    "This payment attempt was unsuccessful. You can try again."
+                );
             });
 
             razorpay.open();
+
+            // Razorpay Checkout now owns the payment interaction.
+            // Remove our loading overlay so it doesn't cover the modal.
+            setOpeningCheckout(false);
 
         } catch (error) {
             console.error("Payment initiation error:", error);
@@ -396,6 +532,7 @@ const PaidCourseEnrollStep2 = () => {
             );
 
             setProcessing(false);
+            setOpeningCheckout(false);
         }
     };
 
@@ -405,7 +542,7 @@ const PaidCourseEnrollStep2 = () => {
     |--------------------------------------------------------------------------
     */
 
-    if (loading) {
+    if (loading || checkingEnrollment) {
         return (
             <>
                 <HeaderUi />
@@ -414,7 +551,7 @@ const PaidCourseEnrollStep2 = () => {
                     <div className="spinner-border text-primary" />
 
                     <h5 className="mt-3">
-                        Loading Payment...
+                        Loading...
                     </h5>
 
                     <small className="text-muted">
@@ -654,7 +791,7 @@ const PaidCourseEnrollStep2 = () => {
                                                 </h3>
 
                                                 {courseInfo.description && (
-                                                    <p>{courseInfo.description}</p>
+                                                    <p className="description-clamp">{courseInfo.description}</p>
                                                 )}
 
                                                 <div className="checkout-course-meta my-2">
@@ -794,6 +931,29 @@ const PaidCourseEnrollStep2 = () => {
 
                                     </div>
 
+                                    {/* Payment Attempt Feedback */}
+
+                                    {paymentConfirmation === "failed" && (
+                                        <div
+                                            className="alert alert-danger mt-4"
+                                            role="status"
+                                        >
+                                            <div className="d-flex align-items-center gap-2 mb-2">
+                                                <FontAwesomeIcon icon={faCircleCheck} />
+
+                                                <strong>
+                                                    Payment Attempt Unsuccessful
+                                                </strong>
+                                            </div>
+
+                                            <p className="mb-0">
+                                                This payment attempt was unsuccessful.
+                                                You can try again. If you already completed
+                                                another payment attempt, check its final
+                                                confirmation before making another payment.
+                                            </p>
+                                        </div>
+                                    )}
 
                                     {/* Actions */}
 
@@ -815,13 +975,18 @@ const PaidCourseEnrollStep2 = () => {
                                             onClick={handlePayment}
                                             disabled={
                                                 processing ||
-                                                !razorpayLoaded
+                                                !razorpayLoaded ||
+                                                paymentConfirmation === "checking" ||
+                                                paymentConfirmation === "pending" ||
+                                                paymentConfirmation === "attention"
                                             }
                                         >
                                             {processing ? (
                                                 <>
                                                     <span className="spinner-border spinner-border-sm" />
-                                                    Processing...
+                                                    {paymentConfirmation === "checking"
+                                                    ? "Confirming Payment..."
+                                                    : "Processing..."}
                                                 </>
                                             ) : (
                                                 <>
@@ -946,6 +1111,36 @@ const PaidCourseEnrollStep2 = () => {
             </div>
 
             <FooterUi />
+
+            {/* Secure Payment Preparation Overlay */}
+
+            {openingCheckout && (
+                <div
+                    className="payment-opening-overlay"
+                    role="status"
+                    aria-live="polite"
+                >
+                    <div className="payment-opening-card">
+
+                        <div className="payment-opening-spinner">
+                            <span className="spinner-border text-primary" />
+                        </div>
+
+                        <h4>Preparing Secure Payment</h4>
+
+                        <p>
+                            We're creating your payment order and
+                            connecting to Razorpay.
+                        </p>
+
+                        <small>
+                            Please don't refresh or close this page.
+                        </small>
+
+                    </div>
+                </div>
+            )}
+
         </>
     );
 };

@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Payment extends Model
 {
@@ -62,5 +63,18 @@ class Payment extends Model
     public function scopePaid($query)
     {
         return $query->where('status', self::STATUS_PAID);
+    }
+
+    public function attempts(): HasMany
+    {
+        return $this->hasMany(PaymentAttempt::class);
+    }
+
+    public function webhookEvents(): HasMany
+    {
+        return $this->hasMany(
+            WebhookEvent::class,
+            'payment_record_id'
+        );
     }
 }

@@ -496,12 +496,12 @@ const handleContinue = () => {
 
                       <div className="checkout-course-info">
 
-                        <h3 className="text-capitalize">
+                        <h3 className="text-capitalize title-clamp">
                           {courseInfo.title}
                         </h3>
 
                         {courseInfo.description && (
-                          <p>{courseInfo.description}</p>
+                          <p className="description-clamp">{courseInfo.description}</p>
                         )}
 
 
@@ -768,7 +768,7 @@ const handleContinue = () => {
 
                       <FontAwesomeIcon icon={faLock} />
 
-                      Pay ₹{totalPayable.toLocaleString("en-IN")} & Enroll
+                      Proceed to payment
 
                     </button>
 
@@ -779,8 +779,8 @@ const handleContinue = () => {
               </div>
 
 
-                            {/* =================================================
-                  RIGHT COLUMN
+              {/* =================================================
+              RIGHT COLUMN
               ================================================= */}
 
               <div className="col-lg-4">
@@ -809,7 +809,7 @@ const handleContinue = () => {
 
                         <span>Course</span>
 
-                        <strong>
+                        <strong className="title-clamp">
                           {courseInfo.title}
                         </strong>
 

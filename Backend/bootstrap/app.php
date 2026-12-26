@@ -116,6 +116,14 @@ return Application::configure(basePath: dirname(__DIR__))
             ->everyMinute()
             ->withoutOverlapping();
 
+        // -----------------------------
+        // Recover stale Razorpay webhooks
+        // -----------------------------
+        $schedule->command('razorpay:webhooks:recover')
+            ->everyMinute()
+            ->withoutOverlapping();
+
+
     })
 
 
