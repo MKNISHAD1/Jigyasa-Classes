@@ -11,6 +11,11 @@ use RuntimeException;
 
 class PaymentProcessingService
 {
+
+    public function __construct(
+        private EnrollmentContentSnapshotService $snapshotService
+    ) {}
+
     /**
      * Process a gateway-confirmed captured payment.
      *
@@ -149,6 +154,9 @@ class PaymentProcessingService
                 ->lockForUpdate()
                 ->first();
 
+
+            $shouldCreateSnapshot = false;
+
             if ($enrollment) {
                 // Reactivate an existing cancelled/inactive enrollment.
                 if (
@@ -161,6 +169,8 @@ class PaymentProcessingService
                         'enrolled_at' => now(),
                         'cancelled_at' => null,
                     ]);
+
+                    $shouldCreateSnapshot = true;
                 }
             } else {
                 $enrollment = Enrollment::create([
@@ -171,6 +181,12 @@ class PaymentProcessingService
                     'enrolled_at' => now(),
                     'cancelled_at' => null,
                 ]);
+
+                $shouldCreateSnapshot = true;
+            }
+
+            if ($shouldCreateSnapshot) {
+                $this->snapshotService->createForEnrollment($enrollment->id);
             }
 
             // Preserve the original order response and add payment details.

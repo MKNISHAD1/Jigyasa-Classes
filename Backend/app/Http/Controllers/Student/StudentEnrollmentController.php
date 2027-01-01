@@ -8,6 +8,7 @@ use App\Models\Enrollment;
 use App\Services\CourseAccessService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use App\Services\EnrollmentContentSnapshotService;
 
 class StudentEnrollmentController extends Controller
 {
@@ -17,7 +18,8 @@ class StudentEnrollmentController extends Controller
     public function enrollFreeCourse(
         Request $request,
         int $courseId,
-        CourseAccessService $accessService
+        CourseAccessService $accessService,
+        EnrollmentContentSnapshotService $snapshotService
     ) {
         $user = $request->user();
 
@@ -49,7 +51,8 @@ class StudentEnrollmentController extends Controller
         $result = DB::transaction(function () use (
             $user,
             $course,
-            $accessService
+            $accessService,
+            $snapshotService
         ) {
 
             // Serialize enrollment attempts for this course.
@@ -93,6 +96,8 @@ class StudentEnrollmentController extends Controller
                     'cancelled_at' => null,
                 ]);
 
+                $snapshotService->createForEnrollment($existing->id);
+
                 return [
                     'enrollment' => $existing->fresh(),
                     'already_enrolled' => false,
@@ -108,6 +113,8 @@ class StudentEnrollmentController extends Controller
                 'enrolled_at' => now(),
                 'cancelled_at' => null,
             ]);
+
+            $snapshotService->createForEnrollment($enrollment->id);
 
             return [
                 'enrollment' => $enrollment,

@@ -3657,11 +3657,11 @@ class LessonController extends Controller
             $lesson->bunny_video_url
         );
 
-                \Log::info('Teacher HLS URL Debug', [
-    'lesson_id' => $lesson->id,
-    'original_url' => $lesson->bunny_video_url,
-    'signed_url' => $signedUrl,
-]);
+        \Log::info('Teacher HLS URL Debug', [
+            'lesson_id' => $lesson->id,
+            'original_url' => $lesson->bunny_video_url,
+            'signed_url' => $signedUrl,
+        ]);
 
 
         return response()->json([

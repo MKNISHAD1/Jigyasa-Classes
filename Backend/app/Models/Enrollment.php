@@ -50,4 +50,20 @@ class Enrollment extends Model
             ->where('status', Payment::STATUS_PAID)
             ->latestOfMany('paid_at');
     }
+
+    public function contentSnapshots()
+    {
+        return $this->hasMany(EnrollmentContentSnapshot::class);
+    }
+
+    public function latestContentSnapshot()
+    {
+        return $this->hasOne(EnrollmentContentSnapshot::class)
+            ->latestOfMany('activated_at');
+    }
+
+    public function playbackSessions()
+    {
+        return $this->hasMany(LessonPlaybackSession::class);
+    }
 }

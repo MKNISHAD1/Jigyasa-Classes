@@ -533,28 +533,6 @@ Route::middleware(['auth:sanctum'])->group(function () {
         [LessonController::class, 'refreshSignedUrl']
     )->middleware('role:teacher|student|moderator|admin|super_admin');
 
-    
-
-
-    /*
-    |--------------------------------------------------------------------------
-    | Legacy / Other Upload Routes
-    |--------------------------------------------------------------------------
-    |
-    | Keep these ONLY if they are still used elsewhere.
-    |--------------------------------------------------------------------------
-    */
-
-    // Route::post(
-    //     'lessons/{lessonId}/generate-upload-url',
-    //     [LessonController::class, 'generateSignedUploadUrl']
-    // )->middleware('role:teacher|moderator|admin|super_admin');
-
-    // Route::post(
-    //     'lessons/{lessonId}/finalize-upload',
-    //     [LessonController::class, 'finalizeUpload']
-    // )->middleware('role:teacher|moderator|admin|super_admin');
-
 });
 
 // ===================================================================================================
@@ -613,10 +591,9 @@ use App\Http\Controllers\Student\StudentPaymentController;
 use App\Http\Controllers\Webhooks\RazorpayWebhookController;
 
 //webhook route test 
-
-    Route::post(
-        'webhooks/razorpay',[RazorpayWebhookController::class, 'handle']
-    );
+Route::post(
+    'webhooks/razorpay',[RazorpayWebhookController::class, 'handle']
+);
 
 Route::middleware(['auth:sanctum', 'role:student'])->group(function () {
 
