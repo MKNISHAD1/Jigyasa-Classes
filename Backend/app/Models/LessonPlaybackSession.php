@@ -25,6 +25,7 @@ class LessonPlaybackSession extends Model
         'last_activity_at',
         'ended_at',
         'last_client_sequence',
+        'last_playback_state',
     ];
 
     protected $casts = [
@@ -35,6 +36,7 @@ class LessonPlaybackSession extends Model
         'last_activity_at' => 'datetime',
         'ended_at' => 'datetime',
         'last_client_sequence' => 'integer',
+        'last_playback_state' => 'string',
     ];
 
     public function enrollment(): BelongsTo
